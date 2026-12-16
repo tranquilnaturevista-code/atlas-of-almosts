@@ -1,111 +1,101 @@
-// Synthesized sound for Atlas of Almosts — no audio files.
-// A soft music-box arpeggio under the game; finds climb a pentatonic
-// ladder (higher still while a streak lasts), misses knock like wood,
-// near misses answer with a warmer two-note "getting closer", and
-// hints shimmer. Everything runs through a gentle compressor so a
-// find, a hint and the waltz landing together never clip.
+// Atlas of Almosts — gentle WebAudio music and effects.
+// Everything is synthesised; there are no audio files. The context is
+// created lazily on the first user gesture, as browsers require.
+'use strict';
 
-let ctx = null;
-let master = null;
-let muted = false;
-let musicTimer = null;
-let step = 0;
+const AudioSys = (() => {
+  let ctx = null;
+  let master = null;
+  let muted = false;
+  let step = 0;
+  let timer = null;
 
-const SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
-const WALTZ = [0, 2, 4, 2, 3, 5, 4, 2, 1, 3, 4, 3, 2, 4, 6, 4];
+  // A slow pentatonic wander over Am – F – C – G.
+  const CHORDS = [
+    [110.0, 164.81, 261.63],
+    [87.31, 130.81, 220.0],
+    [130.81, 196.0, 261.63],
+    [98.0, 146.83, 246.94],
+  ];
+  const MELODY = [440, 523.25, 659.25, 523.25, 440, 392, 440, 587.33,
+                  523.25, 440, 392, 329.63, 392, 440, 0, 0];
 
-function ensure() {
-  if (ctx) return true;
-  try {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain();
-    master.gain.value = 0.5;
-    const glue = ctx.createDynamicsCompressor();
-    glue.threshold.value = -20;
-    glue.ratio.value = 6;
-    glue.attack.value = 0.004;
-    glue.release.value = 0.18;
-    master.connect(glue);
-    glue.connect(ctx.destination);
-    return true;
-  } catch {
-    return false;
+  function tone(freq, delay, dur, type, vol) {
+    if (!ctx || !freq) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(vol || 0.12, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
   }
-}
 
-function tone(freq, at, dur, type, vol) {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  gain.gain.setValueAtTime(0, at);
-  gain.gain.linearRampToValueAtTime(vol, at + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  osc.connect(gain); gain.connect(master);
-  osc.start(at); osc.stop(at + dur + 0.05);
-}
-
-export function startAudio() {
-  if (!ensure() || muted) return;
-  if (ctx.state === 'suspended') ctx.resume();
-  if (musicTimer) return;
-  const tick = () => {
-    if (!muted && ctx) {
-      const note = SCALE[WALTZ[step % WALTZ.length] % SCALE.length];
-      tone(note / 2, ctx.currentTime, 1.6, 'sine', 0.045);
-      if (step % 4 === 0) tone(note / 4, ctx.currentTime, 2.4, 'triangle', 0.05);
-      step++;
+  function playStep() {
+    const bar = Math.floor(step / 4) % 4;
+    if (step % 4 === 0) {
+      CHORDS[bar].forEach((f) => tone(f, 0, 2.4, 'triangle', 0.035));
     }
-    musicTimer = setTimeout(tick, 620);
-  };
-  tick();
-}
-
-export function foundSound(foundCount, streak = 1) {
-  if (!ensure() || muted) return;
-  // The ladder climbs with finds; a live streak lifts it a rung or
-  // two further, so a run of finds audibly sparkles more.
-  const rung = Math.min(foundCount + Math.max(0, streak - 1), SCALE.length - 1);
-  const base = SCALE[rung];
-  tone(base, ctx.currentTime, 0.9, 'sine', 0.16);
-  tone(base * 2, ctx.currentTime + 0.02, 0.6, 'sine', 0.05);
-  tone(base * 1.5, ctx.currentTime + 0.09, 0.8, 'triangle', 0.08);
-  if (streak >= 3) tone(base * 2.5, ctx.currentTime + 0.16, 0.7, 'sine', 0.045);
-}
-
-// Near miss: not a knock — two warm notes leaning upward, the game's
-// way of saying "warmer, look again around here".
-export function warmerSound() {
-  if (!ensure() || muted) return;
-  tone(SCALE[2], ctx.currentTime, 0.5, 'triangle', 0.09);
-  tone(SCALE[4], ctx.currentTime + 0.13, 0.65, 'triangle', 0.09);
-}
-
-export function missSound() {
-  if (!ensure() || muted) return;
-  tone(146.83, ctx.currentTime, 0.22, 'triangle', 0.14);
-  tone(110, ctx.currentTime + 0.03, 0.28, 'sine', 0.12);
-}
-
-export function hintSound() {
-  if (!ensure() || muted) return;
-  for (let i = 0; i < 3; i++) {
-    tone(SCALE[4 + i] * 1.5, ctx.currentTime + i * 0.11, 0.7, 'sine', 0.07);
+    const note = MELODY[step % MELODY.length];
+    if (note) tone(note, 0, 0.9, 'sine', 0.05);
+    if (step % 2 === 0) tone(note ? note / 2 : 220, 0.21, 0.5, 'sine', 0.02);
+    step++;
   }
-}
 
-export function winSound() {
-  if (!ensure() || muted) return;
-  [0, 2, 4, 5, 7, 9].forEach((n, i) => {
-    tone(SCALE[n], ctx.currentTime + i * 0.14, 1.2, 'sine', 0.13);
-    tone(SCALE[n] / 2, ctx.currentTime + i * 0.14, 1.4, 'triangle', 0.06);
-  });
-}
+  function ensure() {
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : 0.9;
+    master.connect(ctx.destination);
+    playStep();
+    timer = setInterval(playStep, 430);
+  }
 
-export function setMuted(value) {
-  muted = value;
-  if (master) master.gain.value = muted ? 0 : 0.5;
-  return muted;
-}
-
-export function isMuted() { return muted; }
+  return {
+    ensure,
+    get muted() { return muted; },
+    toggleMute() {
+      muted = !muted;
+      if (master) master.gain.value = muted ? 0 : 0.9;
+      return muted;
+    },
+    click() { tone(660, 0, 0.12, 'triangle', 0.06); },
+    found(streak) {
+      const lift = Math.min(streak || 0, 6) * 40;
+      tone(880 + lift, 0, 0.35, 'sine', 0.14);
+      tone(1318.5 + lift, 0.09, 0.45, 'sine', 0.12);
+      tone(1760 + lift, 0.18, 0.5, 'sine', 0.07);
+    },
+    miss() {
+      tone(196, 0, 0.28, 'triangle', 0.1);
+      tone(147, 0.08, 0.34, 'triangle', 0.09);
+    },
+    warmer() {
+      tone(587.33, 0, 0.25, 'sine', 0.09);
+      tone(739.99, 0.12, 0.3, 'sine', 0.08);
+    },
+    hint() {
+      [1046.5, 1318.5, 1568].forEach((f, i) => tone(f, i * 0.09, 0.5, 'sine', 0.09));
+    },
+    win() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+        tone(f, i * 0.13, 0.9, 'triangle', 0.13));
+      tone(261.63, 0, 1.8, 'triangle', 0.06);
+      tone(392, 0.13, 1.8, 'triangle', 0.06);
+    },
+    stopMusic() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    },
+  };
+})();

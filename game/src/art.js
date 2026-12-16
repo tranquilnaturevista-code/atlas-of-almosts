@@ -1,158 +1,196 @@
-// Shared canvas brushes for Atlas of Almosts.
-// Every scene is painted in code — no image files anywhere. A tiny
-// seeded generator keeps the decorative scatter (stars, snow, sand,
-// bubbles) byte-for-byte identical between a picture and its twin, so
-// the ONLY differences on screen are the deliberate ones.
+// Atlas of Almosts — canvas painting toolkit.
+// Every picture in the atlas is painted procedurally at load: no image
+// assets, no fonts, no network. The game runs fully offline.
+'use strict';
 
-export const W = 560;
-export const H = 420;
+const W = 800; // panel width in paint-space pixels
+const H = 600; // panel height in paint-space pixels
 
-export function rng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
+// Deterministic PRNG so both panels (and every replay) paint identically.
+function rng(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-export function sky(c, stops) {
-  const g = c.createLinearGradient(0, 0, 0, H);
-  for (const [at, col] of stops) g.addColorStop(at, col);
-  c.fillStyle = g;
-  c.fillRect(0, 0, W, H);
+function circ(g, x, y, r, fill) {
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { g.fillStyle = fill; g.fill(); }
 }
 
-export function circ(c, x, y, r, col) {
-  c.fillStyle = col;
-  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+function ell(g, x, y, rx, ry, fill, rot) {
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2);
+  if (fill) { g.fillStyle = fill; g.fill(); }
 }
 
-export function ell(c, x, y, rx, ry, col, rot = 0) {
-  c.fillStyle = col;
-  c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); c.fill();
+function rrect(g, x, y, w, h, r, fill) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+  if (fill) { g.fillStyle = fill; g.fill(); }
 }
 
-export function rr(c, x, y, w, h, r, col) {
-  c.fillStyle = col;
-  c.beginPath(); c.roundRect(x, y, w, h, r); c.fill();
+function poly(g, pts, fill) {
+  g.beginPath();
+  pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+  g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
 }
 
-export function poly(c, pts, col) {
-  c.fillStyle = col;
-  c.beginPath();
-  c.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-  c.closePath(); c.fill();
+function line(g, x1, y1, x2, y2, color, width) {
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x2, y2);
+  g.strokeStyle = color;
+  g.lineWidth = width || 3;
+  g.lineCap = 'round';
+  g.stroke();
 }
 
-export function line(c, x1, y1, x2, y2, col, w = 3, cap = 'round') {
-  c.strokeStyle = col; c.lineWidth = w; c.lineCap = cap;
-  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
-}
-
-export function curve(c, pts, col, w = 3) {
-  c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+// Smooth open curve through a list of points (quadratic midpoints).
+function curve(g, pts, color, width) {
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length - 1; i++) {
     const mx = (pts[i][0] + pts[i + 1][0]) / 2;
     const my = (pts[i][1] + pts[i + 1][1]) / 2;
-    c.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
   }
-  c.stroke();
+  g.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  g.strokeStyle = color;
+  g.lineWidth = width || 3;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.stroke();
 }
 
-export function ring(c, x, y, r, col, w = 3) {
-  c.strokeStyle = col; c.lineWidth = w;
-  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+function skyGrad(g, stops) {
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  stops.forEach((s) => gr.addColorStop(s[0], s[1]));
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, H);
 }
 
-// A five-pointed star / sparkle centred on (x, y).
-export function star(c, x, y, r, col, points = 5) {
-  c.fillStyle = col;
-  c.beginPath();
-  for (let i = 0; i < points * 2; i++) {
-    const rad = i % 2 === 0 ? r : r * 0.45;
-    const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
-    const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
-    if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-  }
-  c.closePath(); c.fill();
+function glow(g, x, y, r, color) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, color);
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
-// Soft radial glow (lanterns, windows, the hint beacon).
-export function glow(c, x, y, r, inner, outer = 'rgba(255,210,120,0)') {
-  const g = c.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, inner);
-  g.addColorStop(1, outer);
-  c.fillStyle = g;
-  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-}
-
-// A conifer with three snowy (or plain) tiers.
-export function pine(c, x, y, s, col, snowCol = null) {
-  rr(c, x - 3 * s, y - 14 * s, 6 * s, 16 * s, 2 * s, '#5b3a26');
-  for (let i = 0; i < 3; i++) {
-    const wdt = (34 - i * 8) * s, top = y - (30 + i * 22) * s;
-    poly(c, [[x - wdt / 2, top + 30 * s], [x + wdt / 2, top + 30 * s], [x, top]], col);
-    if (snowCol) {
-      poly(c, [[x - wdt * 0.28, top + 16 * s], [x + wdt * 0.28, top + 16 * s], [x, top]], snowCol);
-    }
-  }
-}
-
-// A little round bird: body, wing, beak, eye, tail.
-export function bird(c, x, y, s, body, wing) {
-  poly(c, [[x - 12 * s, y + 2 * s], [x - 24 * s, y - 6 * s], [x - 22 * s, y + 8 * s]], wing);
-  ell(c, x, y, 15 * s, 11 * s, body, -0.25);
-  circ(c, x + 12 * s, y - 8 * s, 8 * s, body);
-  ell(c, x - 2 * s, y + 1 * s, 9 * s, 6 * s, wing, -0.4);
-  poly(c, [[x + 19 * s, y - 9 * s], [x + 28 * s, y - 6 * s], [x + 19 * s, y - 4 * s]], '#f2a33c');
-  circ(c, x + 14 * s, y - 10 * s, 1.8 * s, '#1c2430');
-}
-
-// A simple fish facing right (flip with a negative scale by caller).
-export function fish(c, x, y, s, body, fin) {
-  poly(c, [[x - 16 * s, y], [x - 30 * s, y - 12 * s], [x - 30 * s, y + 12 * s]], fin);
-  ell(c, x, y, 20 * s, 12 * s, body);
-  poly(c, [[x - 4 * s, y - 10 * s], [x + 6 * s, y - 20 * s], [x + 10 * s, y - 9 * s]], fin);
-  circ(c, x + 11 * s, y - 3 * s, 2.6 * s, '#ffffff');
-  circ(c, x + 12 * s, y - 3 * s, 1.5 * s, '#16303c');
-  curve(c, [[x + 4 * s, y - 9 * s], [x + 1 * s, y], [x + 4 * s, y + 9 * s]], fin, 2.4 * s);
-}
-
-// A soft contact shadow under a building, animal or prop, so painted
-// objects sit on the ground instead of floating over it.
-export function shadow(c, x, y, rx, ry, alpha = 0.18) {
-  ell(c, x, y, rx, ry, `rgba(20,26,40,${alpha})`);
-  ell(c, x, y, rx * 0.68, ry * 0.66, `rgba(20,26,40,${alpha * 0.8})`);
-}
-
-// The whisper of vignette that seats a finished picture in its frame.
-// Applied to both panels identically, after the scene painter runs.
-export function vignette(c) {
-  const g = c.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.95);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(10,14,24,0.20)');
-  c.fillStyle = g;
-  c.fillRect(0, 0, W, H);
-}
-
-// A tuft of grass / reeds: a few blades fanning from one root point.
-// Seeded by the caller when a whole bank of tufts is wanted, so both
-// panels grow exactly the same grass.
-export function tuft(c, x, y, s, col) {
-  for (const lean of [-9, -4, 0, 5, 10]) {
-    curve(c, [[x, y], [x + lean * 0.5 * s, y - 11 * s], [x + lean * s, y - 19 * s]], col, 2.6 * s);
-  }
-}
-
-// Deterministic scatter of small dots inside a box.
-export function scatter(c, seed, n, x0, y0, x1, y1, rMin, rMax, col) {
-  const rand = rng(seed);
+function starField(g, seed, n, yMax) {
+  const r = rng(seed);
   for (let i = 0; i < n; i++) {
-    const x = x0 + rand() * (x1 - x0);
-    const y = y0 + rand() * (y1 - y0);
-    const r = rMin + rand() * (rMax - rMin);
-    circ(c, x, y, r, col);
+    g.globalAlpha = 0.3 + r() * 0.7;
+    circ(g, r() * W, r() * yMax, 0.6 + r() * 1.7, '#ffffff');
   }
+  g.globalAlpha = 1;
+}
+
+// Four-point sparkle, the atlas's favourite punctuation mark.
+function sparkle(g, x, y, s, color) {
+  const k = s * 0.22;
+  poly(g, [[x, y - s], [x + k, y - k], [x + s, y], [x + k, y + k],
+           [x, y + s], [x - k, y + k], [x - s, y], [x - k, y - k]], color);
+}
+
+// Rolling silhouette hill/dune filling to the bottom of the panel.
+function hill(g, yBase, amp, color, seed) {
+  const r = rng(seed);
+  g.beginPath();
+  g.moveTo(0, H);
+  g.lineTo(0, yBase);
+  for (let x = 0; x <= W; x += 40) {
+    g.lineTo(x, yBase + Math.sin(x * 0.008 + seed) * amp + (r() - 0.5) * amp * 0.6);
+  }
+  g.lineTo(W, H);
+  g.closePath();
+  g.fillStyle = color;
+  g.fill();
+}
+
+function pine(g, x, y, s, color) {
+  rrect(g, x - 3 * s, y - 16 * s, 6 * s, 18 * s, 2, '#4a3220');
+  for (let i = 0; i < 3; i++) {
+    const w = (36 - i * 9) * s;
+    const top = y - (62 - i * 21) * s;
+    poly(g, [[x - w / 2, top + 32 * s], [x + w / 2, top + 32 * s], [x, top]], color);
+  }
+}
+
+function cloud(g, x, y, s, color) {
+  ell(g, x, y, 48 * s, 17 * s, color);
+  ell(g, x - 36 * s, y + 5 * s, 32 * s, 13 * s, color);
+  ell(g, x + 38 * s, y + 5 * s, 34 * s, 14 * s, color);
+  ell(g, x + 4 * s, y - 12 * s, 30 * s, 15 * s, color);
+}
+
+// Returns the crown point so scenes can hang coconuts/lanterns from it.
+function palm(g, x, y, s, frond, trunk) {
+  curve(g, [[x, y], [x + 8 * s, y - 54 * s], [x + 22 * s, y - 104 * s]], trunk || '#8a6238', 9 * s);
+  const tx = x + 22 * s;
+  const ty = y - 104 * s;
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * (0.04 + i * 0.155);
+    curve(g, [[tx, ty],
+              [tx + Math.cos(a) * 54 * s, ty - Math.sin(a) * 32 * s - 10 * s],
+              [tx + Math.cos(a) * 88 * s, ty - Math.sin(a) * 34 * s + 28 * s]],
+          frond || '#2e8b57', 6 * s);
+  }
+  return [tx, ty];
+}
+
+function tuft(g, x, y, s, color) {
+  for (let i = -2; i <= 2; i++) {
+    curve(g, [[x, y], [x + i * 4 * s, y - 10 * s], [x + i * 7 * s, y - 17 * s]], color, 2.4 * s);
+  }
+}
+
+function rock(g, x, y, s, color) {
+  poly(g, [[x - 34 * s, y], [x - 20 * s, y - 22 * s], [x + 4 * s, y - 30 * s],
+           [x + 28 * s, y - 16 * s], [x + 36 * s, y]], color);
+  poly(g, [[x - 20 * s, y - 22 * s], [x + 4 * s, y - 30 * s], [x + 2 * s, y]], 'rgba(255,255,255,0.13)');
+}
+
+// Stylised fish facing +x (dir -1 flips it).
+function fish(g, x, y, s, color, dir) {
+  const d = dir || 1;
+  poly(g, [[x - 26 * s * d, y], [x - 44 * s * d, y - 15 * s], [x - 44 * s * d, y + 15 * s]], color);
+  ell(g, x, y, 30 * s, 16 * s, color);
+  poly(g, [[x - 4 * s, y - 13 * s], [x + 10 * s, y - 24 * s], [x + 14 * s, y - 10 * s]], color);
+  circ(g, x + 17 * s * d, y - 4 * s, 3.4 * s, '#10222e');
+  curve(g, [[x + 6 * s * d, y - 12 * s], [x + 11 * s * d, y], [x + 6 * s * d, y + 12 * s]],
+        'rgba(0,0,0,0.18)', 2.4 * s);
+}
+
+// Distant bird: two shallow wing arcs.
+function bird(g, x, y, s, color) {
+  curve(g, [[x - 16 * s, y + 3 * s], [x - 7 * s, y - 6 * s], [x, y]], color, 3 * s);
+  curve(g, [[x, y], [x + 7 * s, y - 6 * s], [x + 16 * s, y + 3 * s]], color, 3 * s);
+}
+
+function bubble(g, x, y, r) {
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.strokeStyle = 'rgba(230,250,255,0.85)';
+  g.lineWidth = 2;
+  g.stroke();
+  circ(g, x - r * 0.35, y - r * 0.35, r * 0.22, 'rgba(255,255,255,0.9)');
+}
+
+// Five-armed star (starfish, decorations).
+function star5(g, x, y, r, color, rot) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (rot || -Math.PI / 2) + (i * Math.PI) / 5;
+    const rad = i % 2 ? r * 0.45 : r;
+    pts.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad]);
+  }
+  poly(g, pts, color);
 }

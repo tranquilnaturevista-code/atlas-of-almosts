@@ -1,596 +1,440 @@
-// The three pictures of Atlas of Almosts.
-//
-// Each painter draws one complete scene. It is called twice — once for
-// the original (twin = false) and once for the twin (twin = true) —
-// and the twin flag flips ONLY the deliberate differences listed beside
-// the painter. Decorative scatter is seeded, so stars, snow and sand
-// land in exactly the same places on both panels: if it differs, it is
-// meant to be found, and its coordinates are in the diffs list.
+// Atlas of Almosts — the three pictures.
+// Each scene paints a shared base, then every difference paints itself
+// twice: `a` for the Original panel, `b` for the Almost panel. Because
+// the diff list is the single source of truth, the click targets can
+// never drift away from what is actually drawn.
+'use strict';
 
-import {
-  W, H, rng, sky, circ, ell, rr, poly, line, curve, ring, star,
-  glow, pine, bird, fish, scatter, shadow, tuft,
-} from './art.js';
-
-/* ------------------------------------------------------------------ */
-/* 1. Observatory Ridge — a snowy night shift above the clouds.        */
-/* ------------------------------------------------------------------ */
-
-function paintObservatory(c, twin) {
-  sky(c, [[0, '#0b1e3a'], [0.55, '#173a5e'], [1, '#2b5a7a']]);
-
-  // Aurora ribbons.
-  for (const [off, col] of [[0, 'rgba(94,234,190,0.20)'], [26, 'rgba(125,211,252,0.16)'], [52, 'rgba(192,132,252,0.13)']]) {
-    c.fillStyle = col;
-    c.beginPath();
-    c.moveTo(-20, 66 + off);
-    c.bezierCurveTo(150, 6 + off, 300, 96 + off, 580, 26 + off);
-    c.lineTo(580, 66 + off);
-    c.bezierCurveTo(300, 132 + off, 150, 48 + off, -20, 104 + off);
-    c.closePath(); c.fill();
-  }
-  scatter(c, 7101, 110, 0, 0, W, 210, 0.7, 2.0, 'rgba(255,255,255,0.85)');
-  scatter(c, 7102, 26, 0, 0, W, 170, 1.6, 2.6, '#ffe9a8');
-
-  // DIFFERENCE: a shooting star streaks only in the original.
-  if (!twin) {
-    line(c, 216, 88, 272, 58, 'rgba(255,255,255,0.9)', 3);
-    line(c, 216, 88, 252, 68, 'rgba(255,233,168,0.55)', 6);
-    star(c, 278, 55, 7, '#fff7d6', 4);
-  }
-
-  // DIFFERENCE: crescent moon in the original, full moon in the twin.
-  glow(c, 472, 62, 58, 'rgba(255,240,190,0.35)');
-  circ(c, 472, 62, 27, '#f7e8b0');
-  if (!twin) circ(c, 488, 52, 23, '#122c4c');
-  else { circ(c, 462, 54, 5, '#e3d08e'); circ(c, 482, 72, 4, '#e3d08e'); circ(c, 474, 66, 3, '#e3d08e'); }
-
-  // Far peaks, then near ridge.
-  poly(c, [[-10, 300], [90, 168], [170, 262], [250, 150], [340, 268], [430, 176], [570, 300]], '#274b6b');
-  poly(c, [[74, 190], [90, 168], [108, 192], [96, 186], [88, 196], [80, 185]], '#dceefb');
-  poly(c, [[232, 174], [250, 150], [270, 176], [256, 168], [247, 180], [239, 167]], '#dceefb');
-  poly(c, [[414, 198], [430, 176], [448, 200], [436, 192], [428, 202]], '#dceefb');
-  poly(c, [[-10, 420], [-10, 318], [140, 288], [300, 312], [450, 292], [570, 322], [570, 420]], '#eaf4fc');
-  poly(c, [[-10, 420], [-10, 356], [180, 330], [380, 352], [570, 338], [570, 420]], '#d7e9f7');
-  scatter(c, 7103, 60, 0, 322, W, 414, 1, 2.4, 'rgba(255,255,255,0.9)');
-
-  // Distant pines marching along the far ridge (identical in both —
-  // depth cues, not differences).
-  for (const [x, y, s] of [[52, 306, 0.42], [118, 296, 0.36], [330, 300, 0.4], [398, 292, 0.34], [512, 302, 0.44]]) {
-    pine(c, x, y, s, '#2c5f57', '#dceefb');
-  }
-
-  // Winding lantern path between the buildings.
-  curve(c, [[196, 356], [258, 376], [330, 366], [392, 382]], '#bcd6ea', 13);
-  for (const [x, y] of [[232, 358], [300, 372], [362, 364]]) {
-    line(c, x, y, x, y - 22, '#4a3524', 3);
-    glow(c, x, y - 27, 20, 'rgba(255,196,86,0.55)');
-    rr(c, x - 5, y - 33, 10, 12, 3, '#ffca6a');
-    rr(c, x - 6, y - 36, 12, 4, 2, '#31435c');
-  }
-
-  // The observatory: stone drum, copper dome, telescope slit.
-  shadow(c, 158, 346, 84, 13, 0.16);
-  rr(c, 92, 238, 132, 104, 8, '#8d99ae');
-  rr(c, 92, 238, 132, 16, 8, '#a7b4c8');
-  for (let i = 0; i < 4; i++) line(c, 98, 268 + i * 20, 218, 268 + i * 20, 'rgba(70,84,104,0.35)', 2);
-  rr(c, 140, 292, 34, 50, 14, '#4a3524');
-  circ(c, 166, 318, 3, '#ffca6a');
-  rr(c, 106, 262, 20, 26, 8, '#ffd98a'); rr(c, 190, 262, 20, 26, 8, '#ffd98a');
-  line(c, 116, 262, 116, 288, '#7a5a34', 2); line(c, 200, 262, 200, 288, '#7a5a34', 2);
-  // Dome.
-  c.fillStyle = '#3f8f86';
-  c.beginPath(); c.arc(158, 240, 72, Math.PI, 0); c.closePath(); c.fill();
-  c.fillStyle = 'rgba(255,255,255,0.18)';
-  c.beginPath(); c.arc(132, 222, 52, Math.PI * 1.05, Math.PI * 1.55); c.lineTo(132, 222); c.closePath(); c.fill();
-  for (let i = -2; i <= 2; i++) {
-    c.strokeStyle = 'rgba(20,70,66,0.45)'; c.lineWidth = 2.5;
-    c.beginPath(); c.arc(158, 240, 72 - Math.abs(i) * 4, Math.PI, 0); c.stroke();
-    line(c, 158 + i * 30, 240, 158 + i * 17, 176, 'rgba(20,70,66,0.35)', 2.5);
-  }
-  // DIFFERENCE: the dome slit glows amber in one, teal in the other.
-  rr(c, 146, 164, 24, 78, 10, twin ? '#5eead4' : '#ffb84d');
-  rr(c, 146, 164, 24, 78, 10, 'rgba(0,0,0,0)');
-  line(c, 158, 164, 158, 242, 'rgba(30,40,50,0.5)', 3);
-  // Telescope poking out of the slit.
-  line(c, 158, 196, 196, 158, '#31435c', 13);
-  line(c, 158, 196, 196, 158, '#5b7a9e', 8);
-  circ(c, 199, 155, 8, '#22344a'); circ(c, 199, 155, 4.5, '#9fd8ef');
-  star(c, 158, 150, 9, '#ffca6a', 4);
-
-  // Keeper's cabin on the right.
-  shadow(c, 453, 352, 76, 12, 0.16);
-  rr(c, 392, 282, 122, 66, 6, '#7a4a2e');
-  for (let i = 0; i < 3; i++) line(c, 396, 298 + i * 16, 510, 298 + i * 16, 'rgba(60,34,18,0.5)', 2.5);
-  poly(c, [[382, 286], [453, 238], [524, 286]], '#5b3a26');
-  poly(c, [[382, 286], [453, 238], [524, 286], [506, 286], [453, 252], [400, 286]], '#f2f8fd');
-  // Icicles along the cabin eaves (same in both panels).
-  for (const [x, len] of [[396, 13], [414, 18], [434, 11], [472, 16], [492, 12], [510, 17]]) {
-    poly(c, [[x - 3, 284], [x + 3, 284], [x, 284 + len]], 'rgba(205,232,248,0.9)');
-  }
-  rr(c, 478, 240, 18, 34, 3, '#8d99ae');
-  // DIFFERENCE: chimney smoke curls in the original, none in the twin.
-  if (!twin) {
-    for (const [x, y, r] of [[488, 226, 8], [498, 208, 11], [512, 188, 14]]) {
-      circ(c, x, y, r, 'rgba(226,238,248,0.75)');
-    }
-  }
-  rr(c, 404, 304, 26, 26, 4, '#ffd98a');
-  line(c, 417, 304, 417, 330, '#7a5a34', 2.5); line(c, 404, 317, 430, 317, '#7a5a34', 2.5);
-  // DIFFERENCE: the cabin's second window is lit, then dark.
-  rr(c, 448, 304, 26, 26, 4, twin ? '#26374d' : '#ffd98a');
-  line(c, 461, 304, 461, 330, '#7a5a34', 2.5); line(c, 448, 317, 474, 317, '#7a5a34', 2.5);
-  rr(c, 486, 306, 22, 42, 8, '#4a3524'); circ(c, 492, 328, 2.6, '#ffca6a');
-  // DIFFERENCE: the cabin flag changes colour.
-  line(c, 453, 240, 453, 206, '#31435c', 3.5);
-  poly(c, [[453, 206], [484, 214], [453, 224]], twin ? '#2dd4bf' : '#ef476f');
-
-  // Pines framing the ridge.
-  pine(c, 44, 352, 1.25, '#1d5c4d', '#eaf4fc');
-  pine(c, 262, 330, 0.8, '#22685a', '#eaf4fc');
-  pine(c, 536, 366, 1.05, '#1d5c4d', '#eaf4fc');
-  pine(c, 356, 322, 0.62, '#22685a', '#eaf4fc');
-  // DIFFERENCE: a gold star tops the big pine — or it does not.
-  if (!twin) star(c, 44, 262, 11, '#ffd166');
-  // Baubles on the big pine (same in both).
-  for (const [x, y, col] of [[34, 306, '#ef476f'], [56, 318, '#ffd166'], [42, 332, '#5eead4'], [58, 296, '#f78c6b']]) {
-    circ(c, x, y, 4, col);
-  }
-
-  // A sled with firewood.
-  curve(c, [[108, 378], [150, 386], [188, 378]], '#8a4b2a', 5);
-  line(c, 122, 380, 122, 368, '#8a4b2a', 4); line(c, 172, 380, 172, 368, '#8a4b2a', 4);
-  for (const [x, y] of [[130, 362], [148, 358], [166, 362], [139, 350], [157, 350]]) {
-    circ(c, x, y, 8, '#a9713f'); circ(c, x, y, 4.5, '#d9a05f');
-  }
-
-  // DIFFERENCE: a fox crosses the snow in the original only.
-  if (!twin) {
-    ell(c, 298, 398, 26, 13, '#e76f2e', -0.08);
-    circ(c, 324, 388, 11, '#e76f2e');
-    poly(c, [[316, 380], [318, 366], [326, 378]], '#e76f2e');
-    poly(c, [[328, 378], [334, 366], [336, 380]], '#e76f2e');
-    poly(c, [[332, 392], [346, 396], [332, 400]], '#fff3e2');
-    circ(c, 328, 386, 2, '#1c2430');
-    curve(c, [[274, 394], [252, 384], [244, 396]], '#e76f2e', 13);
-    curve(c, [[252, 388], [244, 396], [250, 402]], '#fff3e2', 10);
-    for (const x of [284, 296, 308, 318]) line(c, x, 406, x - 2, 416, '#c2531f', 5);
-  } else {
-    // Paw prints where the fox would have been — same snow, no fox.
-    for (const [x, y] of [[268, 404], [292, 410], [316, 404]]) ell(c, x, y, 6, 3, '#c4dcee');
-  }
+function paintScene(g, scene, variant) {
+  scene.base(g);
+  scene.diffs.forEach((d) => (variant ? d.b : d.a)(g));
 }
 
-/* ------------------------------------------------------------------ */
-/* 2. The Caravan Oasis — noon rest under the palms.                   */
-/* ------------------------------------------------------------------ */
-
-function paintOasis(c, twin) {
-  sky(c, [[0, '#f7b267'], [0.45, '#f4845f'], [0.75, '#f2cc8f'], [1, '#f2cc8f']]);
-  glow(c, 96, 74, 86, 'rgba(255,236,170,0.8)');
-  circ(c, 96, 74, 34, '#ffe9a8');
-  circ(c, 96, 74, 27, '#fff3c4');
-  // Flat desert clouds.
-  for (const [x, y, s] of [[300, 58, 1], [448, 92, 0.75], [196, 116, 0.6]]) {
-    ell(c, x, y, 52 * s, 13 * s, 'rgba(255,241,214,0.85)');
-    ell(c, x - 30 * s, y + 6 * s, 34 * s, 10 * s, 'rgba(255,241,214,0.7)');
-    ell(c, x + 34 * s, y + 5 * s, 38 * s, 11 * s, 'rgba(255,241,214,0.7)');
-  }
-  bird(c, 392, 52, 0.55, '#7a4a2e', '#5b3a26');
-  bird(c, 436, 70, 0.42, '#7a4a2e', '#5b3a26');
-
-  // Dunes.
-  poly(c, [[-10, 300], [120, 212], [300, 262], [450, 206], [570, 286], [570, 420], [-10, 420]], '#e9a05b');
-  poly(c, [[-10, 420], [-10, 322], [160, 288], [360, 322], [570, 300], [570, 420]], '#f0b26a');
-  curve(c, [[30, 300], [150, 268], [280, 292]], 'rgba(190,110,50,0.5)', 4);
-  curve(c, [[330, 282], [450, 258], [545, 282]], 'rgba(190,110,50,0.45)', 4);
-  scatter(c, 7201, 70, 0, 300, W, 412, 1, 2.4, 'rgba(255,225,170,0.8)');
-
-  // Palm tree, left — fronds, trunk rings, coconuts.
-  curve(c, [[96, 322], [88, 240], [104, 158]], '#8a5a33', 15);
-  curve(c, [[96, 322], [88, 240], [104, 158]], '#a9713f', 8);
-  for (let i = 0; i < 6; i++) line(c, 84 + i * 2, 292 - i * 24, 104 + i * 2, 286 - i * 24, 'rgba(90,55,25,0.55)', 3);
-  for (const [dx, dy] of [[-78, -34], [-52, -58], [-14, -70], [30, -64], [66, -42], [82, -8], [-84, 4]]) {
-    curve(c, [[104, 156], [104 + dx * 0.6, 156 + dy], [104 + dx, 156 + dy + 34]], '#2e8b62', 8);
-    curve(c, [[104, 156], [104 + dx * 0.6, 156 + dy], [104 + dx, 156 + dy + 34]], '#3aa873', 4);
-  }
-  // DIFFERENCE: three coconuts in the original, one in the twin.
-  circ(c, 94, 168, 10, '#6b4423');
-  if (!twin) { circ(c, 114, 170, 10, '#7a4a2e'); circ(c, 104, 182, 9, '#5b3a26'); }
-
-  // Second, smaller palm behind the tent.
-  curve(c, [[508, 300], [516, 238], [504, 186]], '#8a5a33', 11);
-  for (const [dx, dy] of [[-56, -26], [-30, -46], [8, -52], [44, -38], [58, -8]]) {
-    curve(c, [[504, 184], [504 + dx * 0.6, 184 + dy], [504 + dx, 184 + dy + 28]], '#2e8b62', 7);
-  }
-  circ(c, 498, 196, 8, '#6b4423'); circ(c, 512, 198, 8, '#7a4a2e');
-
-  // The striped tent.
-  shadow(c, 452, 326, 72, 11, 0.15);
-  poly(c, [[392, 322], [452, 212], [512, 322]], '#f6ead2');
-  poly(c, [[420, 322], [452, 212], [466, 322]], '#d95d4e');
-  poly(c, [[392, 322], [452, 212], [420, 322]], 'rgba(217,93,78,0.35)');
-  poly(c, [[486, 322], [452, 212], [512, 322]], 'rgba(217,93,78,0.35)');
-  poly(c, [[436, 322], [452, 262], [468, 322]], '#5b3a26');
-  poly(c, [[436, 322], [452, 262], [452, 322]], '#7a4a2e');
-  line(c, 452, 212, 452, 182, '#5b3a26', 4);
-  // DIFFERENCE: the tent pennant changes colour.
-  poly(c, [[452, 182], [486, 190], [452, 200]], twin ? '#2a9d8f' : '#e9c46a');
-  // Bunting from tent to palm.
-  curve(c, [[400, 262], [330, 236], [250, 252]], 'rgba(90,55,25,0.7)', 2.5);
-  const buntCols = ['#ef476f', '#ffd166', '#2a9d8f', '#f4845f', '#7b6fd6'];
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6, x = 400 - t * 150, y = 262 - Math.sin(t * Math.PI) * 22 - t * 10;
-    poly(c, [[x - 8, y], [x + 8, y], [x, y + 16]], buntCols[i % buntCols.length]);
-  }
-
-  // The camel, resting centre-stage.
-  ell(c, 298, 330, 86, 14, 'rgba(170,95,40,0.35)');
-  for (const [x, bend] of [[246, -8], [272, 6], [330, -6], [352, 8]]) {
-    curve(c, [[x, 292], [x + bend, 318], [x + bend * 0.4, 340]], '#c98a4b', 13);
-    ell(c, x + bend * 0.4, 342, 10, 5, '#a9713f');
-  }
-  ell(c, 300, 272, 74, 40, '#d9a05f', -0.04);
-  ell(c, 276, 240, 30, 24, '#d9a05f');           // hump
-  curve(c, [[362, 258], [392, 224], [398, 196]], '#d9a05f', 24); // neck
-  ell(c, 404, 190, 24, 14, '#d9a05f', 0.35);      // head
-  ell(c, 424, 198, 12, 8, '#c98a4b', 0.35);       // muzzle
-  circ(c, 428, 196, 2.2, '#5b3a26');
-  circ(c, 400, 184, 3.4, '#2b1c10');
-  poly(c, [[386, 176], [382, 160], [396, 170]], '#c98a4b'); // ear
-  curve(c, [[230, 262], [214, 292], [220, 316]], '#c98a4b', 7); // tail
-  circ(c, 221, 320, 7, '#8a5a33');
-  // DIFFERENCE: the saddle blanket changes colour.
-  rr(c, 248, 226, 58, 44, 9, twin ? '#2a9d8f' : '#c13b78');
-  rr(c, 248, 226, 58, 12, 6, '#f2cc8f');
-  for (let i = 0; i < 4; i++) star(c, 262 + i * 13, 252, 5, '#ffe9a8', 4);
-  for (let i = 0; i < 6; i++) line(c, 254 + i * 10, 270, 254 + i * 10, 282, '#f2cc8f', 3);
-  // Bridle + bell.
-  curve(c, [[392, 202], [404, 214], [420, 206]], '#8a3324', 4);
-  circ(c, 406, 220, 6, '#ffd166'); circ(c, 406, 223, 2, '#b8860b');
-  // DIFFERENCE: a hitchhiking bird rides the camel's head — or not.
-  if (!twin) bird(c, 392, 158, 0.8, '#2a9d8f', '#1f7a6d');
-
-  // Clay pots by the tent. DIFFERENCE: one extra pot in the twin.
-  const pot = (x, y, s, col) => {
-    ell(c, x, y, 15 * s, 17 * s, col);
-    rr(c, x - 8 * s, y - 22 * s, 16 * s, 9 * s, 3 * s, col);
-    ell(c, x, y - 22 * s, 8 * s, 3 * s, '#5b3a26');
-    curve(c, [[x - 13 * s, y - 4 * s], [x, y + 3 * s], [x + 13 * s, y - 4 * s]], '#f2cc8f', 3 * s);
-  };
-  pot(388, 348, 1, '#b5563c'); pot(420, 356, 0.8, '#c96a45');
-  if (twin) pot(356, 360, 0.9, '#a34a32');
-
-  // Woven rug with tea things.
-  poly(c, [[196, 386], [330, 386], [352, 414], [176, 414]], '#8a3324');
-  poly(c, [[208, 390], [320, 390], [336, 410], [194, 410]], '#c13b3b');
-  // DIFFERENCE: the rug's centre diamond changes colour.
-  poly(c, [[264, 390], [284, 400], [264, 410], [244, 400]], twin ? '#2a9d8f' : '#ffd166');
-  poly(c, [[226, 392], [238, 400], [226, 408], [214, 400]], '#f2cc8f');
-  poly(c, [[302, 392], [314, 400], [302, 408], [290, 400]], '#f2cc8f');
-  ell(c, 232, 388, 13, 6, '#d9d9d9'); circ(c, 232, 382, 7, '#e8e8e8'); // teapot
-  curve(c, [[238, 382], [250, 376], [252, 384]], '#c9c9c9', 4);
-  circ(c, 300, 390, 5, '#ffd166'); circ(c, 312, 392, 5, '#ffd166');
-
-  // The oasis pond, bottom-left.
-  ell(c, 104, 382, 104, 34, '#3d9db5');
-  ell(c, 104, 376, 96, 29, '#57b8cc');
-  curve(c, [[36, 378], [80, 368], [124, 378]], 'rgba(255,255,255,0.65)', 3.5);
-  curve(c, [[70, 394], [112, 386], [152, 394]], 'rgba(255,255,255,0.5)', 3.5);
-  // Lily pads. DIFFERENCE: the lily flower is pink, then white.
-  ell(c, 58, 392, 17, 7, '#2e8b62'); ell(c, 150, 372, 14, 6, '#3aa873');
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    ell(c, 58 + Math.cos(a) * 6, 388 + Math.sin(a) * 3, 6, 4, twin ? '#ffffff' : '#f78fb3', a);
-  }
-  circ(c, 58, 388, 3.5, '#ffd166');
-  // DIFFERENCE: a duck paddles in the original only.
-  if (!twin) {
-    ell(c, 128, 384, 17, 10, '#fdf6e3');
-    circ(c, 142, 374, 8, '#fdf6e3');
-    poly(c, [[149, 373], [160, 376], [149, 379]], '#f2a33c');
-    circ(c, 144, 372, 1.8, '#1c2430');
-    ell(c, 124, 382, 10, 6, '#e8dcc0', -0.3);
-    curve(c, [[104, 392], [128, 398], [152, 392]], 'rgba(255,255,255,0.7)', 3);
-  }
-  // Reeds.
-  for (const x of [14, 26, 186, 198]) {
-    curve(c, [[x, 396], [x - 3, 366], [x + 2, 344]], '#2e8b62', 4);
-    ell(c, x + 2, 340, 4, 10, '#8a5a33');
-  }
-
-  // Cactus at the right edge. DIFFERENCE: its flower blooms or not.
-  rr(c, 524, 286, 24, 84, 12, '#2e8b62');
-  rr(c, 500, 308, 16, 40, 8, '#2e8b62'); rr(c, 500, 308, 34, 14, 7, '#2e8b62');
-  rr(c, 548, 296, 14, 34, 7, '#35996b'); rr(c, 536, 316, 26, 13, 6, '#35996b');
-  for (let i = 0; i < 5; i++) line(c, 536, 300 + i * 15, 536, 306 + i * 15, 'rgba(255,255,255,0.5)', 2.5);
-  if (!twin) {
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      ell(c, 536 + Math.cos(a) * 8, 282 + Math.sin(a) * 6, 7, 5, '#ef476f', a);
-    }
-    circ(c, 536, 282, 4.5, '#ffd166');
-  }
-  // Grass tufts + stones (identical in both — seeded, and the tuft
-  // brush fans the same blades on each panel).
-  const rand = rng(7202);
-  for (let i = 0; i < 16; i++) {
-    const x = 20 + rand() * 520, y = 330 + rand() * 76;
-    tuft(c, x, y, 0.8 + rand() * 0.5, i % 2 ? '#7fa653' : '#8fb45e');
-  }
-  // A greener fringe where the pond meets the sand.
-  for (const [x, y] of [[18, 362], [206, 366], [216, 392], [8, 398]]) {
-    tuft(c, x, y, 1.05, '#2e8b62');
-  }
-  ell(c, 470, 386, 16, 8, '#c9a37e'); ell(c, 492, 394, 11, 6, '#b98f66');
-}
-
-/* ------------------------------------------------------------------ */
-/* 3. The Coral Post Office — mail day on the reef.                    */
-/* ------------------------------------------------------------------ */
-
-function paintCoralPost(c, twin) {
-  sky(c, [[0, '#7fd4e8'], [0.4, '#3d9db5'], [1, '#1d6f8a']]);
-  // Sun rays through the water.
-  for (const [x, wdt] of [[60, 46], [190, 62], [340, 50], [470, 66]]) {
-    poly(c, [[x, 0], [x + wdt, 0], [x + wdt + 90, 420], [x + 70, 420]], 'rgba(255,255,220,0.10)');
-  }
-  scatter(c, 7301, 80, 0, 0, W, 360, 0.8, 2.2, 'rgba(255,255,255,0.5)');
-  // Sandy floor.
-  poly(c, [[-10, 420], [-10, 362], [150, 344], [330, 360], [570, 346], [570, 420]], '#f2ddae');
-  curve(c, [[20, 386], [140, 372], [260, 386]], 'rgba(205,170,105,0.6)', 4);
-  curve(c, [[300, 398], [420, 384], [540, 398]], 'rgba(205,170,105,0.55)', 4);
-  scatter(c, 7302, 46, 0, 362, W, 414, 1, 2.6, 'rgba(255,255,255,0.65)');
-
-  // The little yellow submarine, top-left, delivering parcels.
-  ell(c, 148, 104, 92, 40, '#f4b942');
-  ell(c, 148, 118, 92, 28, '#e09a2b');
-  rr(c, 118, 52, 58, 34, 14, '#f4b942');
-  line(c, 147, 52, 147, 30, '#8a5a33', 6);
-  circ(c, 147, 26, 7, '#ef476f');
-  poly(c, [[60, 104], [26, 76], [26, 132]], '#e09a2b');       // tail fin
-  poly(c, [[96, 140], [118, 166], [146, 142]], '#e09a2b');   // keel fin
-  // DIFFERENCE: three lit portholes in the original, two in the twin.
-  const ports = twin ? [104, 148] : [104, 148, 192];
-  for (const x of [104, 148, 192]) {
-    circ(c, x, 100, 15, '#8a5a33');
-    circ(c, x, 100, 11.5, ports.includes(x) ? '#bfeaf7' : '#31566b');
-    if (ports.includes(x)) ell(c, x - 4, 95, 4.5, 3, 'rgba(255,255,255,0.85)', -0.6);
-  }
-  circ(c, 147, 68, 11, '#8a5a33'); circ(c, 147, 68, 8, '#bfeaf7');
-  // Parcel strapped on top.
-  rr(c, 176, 44, 34, 26, 3, '#c98a5a');
-  line(c, 193, 44, 193, 70, '#8a3324', 4); line(c, 176, 57, 210, 57, '#8a3324', 4);
-  // Bubble trail from the tail.
-  for (const [x, y, r] of [[22, 92, 5], [12, 74, 7], [26, 54, 4], [8, 40, 6]]) {
-    ring(c, x, y, r, 'rgba(255,255,255,0.8)', 2);
-  }
-
-  // A school of small fish (identical in both).
-  const rand = rng(7303);
-  for (let i = 0; i < 9; i++) {
-    fish(c, 268 + rand() * 150, 44 + rand() * 66, 0.42 + rand() * 0.25,
-      i % 2 ? '#ffd166' : '#7fd4e8', i % 2 ? '#e09a2b' : '#3d9db5');
-  }
-  // DIFFERENCE: the big fish changes colour.
-  fish(c, 330, 168, 1.15, twin ? '#9b7ede' : '#f4845f', twin ? '#7b5fc4' : '#d95d4e');
-  // A second fish swimming the other way.
-  c.save(); c.translate(470, 92); c.scale(-1, 1);
-  fish(c, 0, 0, 0.8, '#ef8fb3', '#d96a94');
-  c.restore();
-
-  // DIFFERENCE: one very large bubble rises in the twin only.
-  for (const [x, y, r] of [[252, 250, 6], [262, 222, 8], [248, 192, 5]]) {
-    ring(c, x, y, r, 'rgba(255,255,255,0.75)', 2.2);
-    ell(c, x - r * 0.35, y - r * 0.35, r * 0.3, r * 0.2, 'rgba(255,255,255,0.9)', -0.6);
-  }
-  if (twin) {
-    ring(c, 258, 152, 17, 'rgba(255,255,255,0.9)', 3);
-    ell(c, 250, 144, 6, 4, 'rgba(255,255,255,0.95)', -0.6);
-  }
-
-  // Seaweed forests.
-  const weed = (x, hgt, col) => {
-    curve(c, [[x, 368], [x - 10, 368 - hgt * 0.4], [x + 8, 368 - hgt * 0.75], [x - 4, 368 - hgt]], col, 9);
-    curve(c, [[x + 14, 368], [x + 22, 368 - hgt * 0.35], [x + 8, 368 - hgt * 0.7]], col, 7);
-  };
-  weed(36, 128, '#2e8b62'); weed(210, 92, '#35996b'); weed(524, 118, '#2e8b62');
-
-  // Coral clusters. DIFFERENCE: the left anemone changes colour.
-  const coral = (x, y, s, col, tip) => {
-    for (const [dx, dy] of [[-18, -34], [-6, -52], [8, -44], [20, -28], [0, -64]]) {
-      curve(c, [[x, y], [x + dx * s * 0.6, y + dy * s * 0.6], [x + dx * s, y + dy * s]], col, 9 * s);
-      circ(c, x + dx * s, y + dy * s, 6 * s, tip);
-    }
-  };
-  coral(84, 372, 1, twin ? '#7b6fd6' : '#ef6f9c', twin ? '#a89be8' : '#ffb3cd');
-  coral(492, 376, 0.85, '#f4845f', '#ffc49b');
-  coral(300, 380, 0.6, '#ef8fb3', '#ffd1e3');
-  // Tube sponges + shells.
-  for (const [x, hgt] of [[140, 44], [158, 60], [176, 38]]) {
-    rr(c, x, 372 - hgt, 15, hgt, 7, '#f2cc8f');
-    ell(c, x + 7, 372 - hgt, 7, 3.5, '#c9a35f');
-  }
-  ell(c, 236, 392, 15, 9, '#ffb3cd'); ell(c, 258, 398, 11, 7, '#f78fb3');
-  curve(c, [[224, 390], [236, 384], [248, 390]], 'rgba(190,90,130,0.6)', 2.5);
-
-  // Treasure chest, bottom-left. DIFFERENCE: open, spilling coins — or shut.
-  rr(c, 52, 356, 74, 40, 6, '#7a4a2e');
-  for (const x of [64, 84, 104]) line(c, x, 358, x, 394, '#5b3a26', 4);
-  if (!twin) {
-    poly(c, [[52, 356], [60, 322], [118, 322], [126, 356]], '#8a5a33');
-    ell(c, 89, 352, 34, 10, '#ffd166');
-    for (const [x, y] of [[68, 346], [86, 340], [104, 346], [76, 336], [96, 334]]) circ(c, x, y, 6, '#ffe9a8');
-    circ(c, 89, 366, 8, '#ffd166'); circ(c, 89, 366, 3.5, '#8a5a33');
-  } else {
-    c.fillStyle = '#8a5a33';
-    c.beginPath(); c.arc(89, 356, 37, Math.PI, 0); c.closePath(); c.fill();
-    line(c, 52, 356, 126, 356, '#5b3a26', 4);
-    rr(c, 81, 350, 16, 20, 4, '#ffd166'); circ(c, 89, 360, 3.5, '#8a5a33');
-  }
-
-  // Anchor half-buried mid-frame.
-  line(c, 196, 318, 196, 376, '#5b6b7a', 8);
-  ring(c, 196, 310, 9, '#5b6b7a', 5);
-  line(c, 172, 332, 220, 332, '#5b6b7a', 7);
-  curve(c, [[164, 356], [178, 380], [196, 382], [214, 380], [228, 356]], '#5b6b7a', 8);
-  poly(c, [[164, 356], [152, 368], [172, 372]], '#5b6b7a');
-  poly(c, [[228, 356], [240, 368], [220, 372]], '#5b6b7a');
-  ell(c, 196, 388, 44, 10, '#e8d29a');
-
-  // The turtle postman, mid-delivery. DIFFERENCE: scarf or no scarf.
-  ell(c, 368, 306, 52, 34, '#3aa873');
-  ell(c, 368, 300, 44, 28, '#2e8b62');
-  for (const [x, y, r] of [[344, 292, 11], [372, 284, 13], [394, 298, 10], [358, 310, 9], [386, 314, 8]]) {
-    poly(c, [[x - r, y], [x - r / 2, y - r * 0.85], [x + r / 2, y - r * 0.85], [x + r, y], [x + r / 2, y + r * 0.85], [x - r / 2, y + r * 0.85]], '#57b87e');
-  }
-  circ(c, 428, 296, 16, '#57b87e');                       // head
-  circ(c, 434, 292, 2.6, '#16303c');
-  curve(c, [[436, 302], [442, 300], [444, 296]], '#1f7a4d', 2.5);
-  ell(c, 330, 336, 20, 9, '#57b87e', 0.6);                 // flippers
-  ell(c, 402, 338, 20, 9, '#57b87e', -0.5);
-  ell(c, 322, 282, 16, 8, '#57b87e', -0.7);
-  if (!twin) {
-    curve(c, [[414, 306], [400, 322], [404, 344]], '#ef476f', 11);
-    curve(c, [[414, 306], [400, 322], [404, 344]], '#f78fb3', 5);
-    ell(c, 416, 302, 13, 8, '#ef476f', 0.4);
-  }
-  // Letter in the turtle's flipper (both panels).
-  c.save(); c.translate(448, 322); c.rotate(0.25);
-  rr(c, -17, -11, 34, 22, 3, '#fdf6e3');
-  poly(c, [[-17, -11], [0, 3], [17, -11]], '#e8dcc0');
-  circ(c, 11, -5, 4, '#ef476f');
-  c.restore();
-
-  // The post office: a giant shell house on the right.
-  ell(c, 478, 300, 66, 62, '#f6c9a0');
-  for (let i = 0; i < 5; i++) {
-    c.strokeStyle = 'rgba(205,140,90,0.55)'; c.lineWidth = 4;
-    c.beginPath(); c.arc(478, 306, 56 - i * 11, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
-  }
-  rr(c, 452, 300, 52, 62, 22, '#7a4a2e');                  // door
-  circ(c, 496, 334, 3.5, '#ffd166');
-  rr(c, 420, 262, 30, 30, 13, '#bfeaf7');                  // round window
-  ring(c, 435, 277, 15, '#8a5a33', 4);
-  line(c, 435, 262, 435, 292, '#8a5a33', 3); line(c, 420, 277, 450, 277, '#8a5a33', 3);
-  // Sign: envelope emblem.
-  rr(c, 448, 224, 60, 34, 7, '#fdf6e3');
-  rr(c, 448, 224, 60, 34, 7, 'rgba(0,0,0,0)');
-  poly(c, [[452, 228], [478, 246], [504, 228]], '#e8dcc0');
-  circ(c, 498, 232, 5, '#ef476f');
-  // DIFFERENCE: the mail flag is up (red) or down (grey).
-  line(c, 512, 300, 512, 258, '#5b6b7a', 4);
-  if (!twin) rr(c, 512, 258, 26, 15, 3, '#ef476f');
-  else rr(c, 512, 282, 26, 15, 3, '#9aa7b4');
-  // Post box by the door.
-  rr(c, 404, 330, 30, 42, 9, '#d95d4e');
-  rr(c, 410, 340, 18, 5, 2, '#5b3a26');
-  circ(c, 419, 358, 5, '#ffd166');
-
-  // The octopus clerk waving from behind the coral.
-  ell(c, 452, 196, 30, 27, '#c77fb8');
-  for (let i = 0; i < 5; i++) {
-    const x = 428 + i * 12;
-    curve(c, [[x, 216], [x - 4, 234], [x + 5, 244]], '#c77fb8', 9);
-  }
-  circ(c, 442, 192, 4.5, '#ffffff'); circ(c, 462, 192, 4.5, '#ffffff');
-  circ(c, 443, 193, 2.4, '#2b1c2e'); circ(c, 463, 193, 2.4, '#2b1c2e');
-  curve(c, [[444, 206], [452, 212], [460, 206]], '#8a4a7d', 3);
-  ell(c, 432, 204, 6, 4, 'rgba(247,143,179,0.8)'); ell(c, 472, 204, 6, 4, 'rgba(247,143,179,0.8)');
-  curve(c, [[478, 196], [498, 178], [506, 158]], '#c77fb8', 10); // waving arm
-  circ(c, 507, 154, 7, '#d99ccb');
-  // DIFFERENCE: the clerk's post cap is on — or off.
-  if (!twin) {
-    c.fillStyle = '#2a6f97';
-    c.beginPath(); c.arc(452, 176, 24, Math.PI, 0); c.closePath(); c.fill();
-    ell(c, 452, 176, 30, 6, '#1d4e68');
-    circ(c, 452, 158, 6, '#ffd166');
-  }
-
-  // DIFFERENCE: a starfish on the sand in the original only.
-  if (!twin) {
-    star(c, 150, 404, 15, '#f4845f');
-    circ(c, 150, 404, 3.5, '#ffd166');
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
-      circ(c, 150 + Math.cos(a) * 8, 404 + Math.sin(a) * 8, 2, '#ffc49b');
-    }
-  }
-  // Pebbles and little spiral shells on the sand (identical in both).
-  ell(c, 330, 404, 13, 6, '#cbb27e');
-  ell(c, 352, 410, 9, 5, '#bfa87e');
-  for (const [x, y, s] of [[238, 398, 1], [262, 408, 0.75], [492, 402, 0.9]]) {
-    circ(c, x, y, 8 * s, '#f6c9a0');
-    ring(c, x, y, 5 * s, '#d99a6c', 2.2 * s);
-    ring(c, x, y, 2.4 * s, '#c97e52', 1.8 * s);
-  }
-  // Seagrass swaying by the shell house and the chest.
-  for (const [x, y] of [[288, 406], [540, 392], [36, 392]]) {
-    tuft(c, x, y, 1.15, '#2e8b62');
-  }
-
-  // DIFFERENCE: a crab queues at the post box in the original only.
-  if (!twin) {
-    ell(c, 382, 396, 17, 11, '#e4572e');
-    circ(c, 375, 384, 3.5, '#ffffff'); circ(c, 389, 384, 3.5, '#ffffff');
-    circ(c, 375, 384, 1.8, '#2b1c10'); circ(c, 389, 384, 1.8, '#2b1c10');
-    circ(c, 360, 386, 8, '#e4572e'); circ(c, 404, 386, 8, '#e4572e');
-    poly(c, [[360, 386], [348, 378], [354, 392]], '#c7431f');
-    poly(c, [[404, 386], [416, 378], [410, 392]], '#c7431f');
-    for (const dx of [-12, -4, 4, 12]) line(c, 382 + dx, 404, 382 + dx * 1.7, 412, '#c7431f', 3.5);
-  }
-}
-
-export const LEVELS = [
+const SCENES = [
   {
-    id: 'observatory',
+    id: 'observatory-ridge',
     title: 'Observatory Ridge',
-    subtitle: 'The night shift, painted twice',
-    paint: paintObservatory,
+    subtitle: 'Dusk settles over the little observatory. Eight things are almost right.',
+    par: 150,
+    base(g) {
+      skyGrad(g, [[0, '#141b38'], [0.55, '#2c3560'], [0.82, '#7a4a63'], [1, '#c97b5a']]);
+      starField(g, 11, 140, 330);
+      sparkle(g, 96, 210, 9, 'rgba(255,255,255,0.85)');
+      sparkle(g, 520, 140, 7, 'rgba(255,255,255,0.7)');
+      // Far mountain silhouette.
+      poly(g, [[0, 392], [90, 302], [172, 358], [262, 292], [352, 352], [452, 302],
+               [542, 362], [642, 306], [732, 358], [800, 318], [800, 600], [0, 600]], '#232a4a');
+      hill(g, 448, 24, '#1d3833', 7);
+      hill(g, 522, 16, '#14261e', 9);
+      // Winding path from the observatory door.
+      curve(g, [[330, 482], [372, 522], [428, 556], [478, 600]], 'rgba(160,128,92,0.55)', 30);
+      curve(g, [[330, 482], [372, 522], [428, 556], [478, 600]], 'rgba(196,164,118,0.5)', 15);
+      // Observatory tower and dome.
+      rrect(g, 252, 318, 136, 164, 10, '#d8cfc0');
+      rrect(g, 356, 318, 32, 164, 10, 'rgba(60,50,80,0.16)');
+      for (let y = 352; y < 470; y += 30) line(g, 258, y, 382, y, 'rgba(90,80,90,0.18)', 2);
+      g.beginPath();
+      g.arc(320, 322, 84, Math.PI, 0);
+      g.closePath();
+      g.fillStyle = '#3f6d7a';
+      g.fill();
+      for (let i = -2; i <= 2; i++) {
+        curve(g, [[320 + i * 34, 322], [320 + i * 26, 272], [320 + i * 8, 242]],
+              'rgba(16,40,50,0.35)', 3);
+      }
+      poly(g, [[336, 246], [372, 254], [362, 322], [330, 322]], '#10182e'); // dome slit
+      line(g, 320, 240, 320, 182, '#1c1c26', 4); // flag pole (pennant is a diff)
+      circ(g, 320, 392, 14, '#ffd98a'); // round window, always lit
+      line(g, 306, 392, 334, 392, '#5a4632', 3);
+      line(g, 320, 378, 320, 406, '#5a4632', 3);
+      rrect(g, 298, 414, 44, 68, 18, '#5a3d26'); // door
+      circ(g, 332, 450, 3.5, '#e8c15a');
+      // Cottage on the right.
+      rrect(g, 566, 408, 138, 90, 6, '#e6d7bd');
+      poly(g, [[552, 414], [635, 356], [718, 414]], '#7a3b2e');
+      rrect(g, 668, 360, 22, 46, 3, '#9a8d7d');
+      ell(g, 682, 344, 11, 8, 'rgba(240,240,245,0.4)');
+      ell(g, 694, 326, 14, 10, 'rgba(240,240,245,0.3)');
+      ell(g, 710, 304, 18, 12, 'rgba(240,240,245,0.22)');
+      rrect(g, 620, 442, 36, 56, 4, '#4e5d3a');
+      circ(g, 648, 472, 3, '#e8c15a');
+      // Pines, fence, fireflies.
+      pine(g, 150, 498, 0.95, '#1c4636');
+      pine(g, 212, 460, 0.7, '#24523e');
+      pine(g, 498, 458, 0.75, '#1c4636');
+      pine(g, 738, 478, 1.15, '#1c4636');
+      pine(g, 700, 512, 0.8, '#24523e');
+      pine(g, 78, 524, 1.55, '#173d2e'); // the owl's tree
+      line(g, 84, 452, 132, 440, '#4a3220', 6); // owl branch
+      for (let x = 96; x <= 216; x += 30) rrect(g, x, 540, 6, 26, 2, '#5d4630');
+      line(g, 92, 548, 226, 548, '#5d4630', 4);
+      const r = rng(23);
+      for (let i = 0; i < 16; i++) circ(g, 40 + r() * 720, 470 + r() * 110, 2, 'rgba(255,226,140,0.8)');
+      tuft(g, 262, 512, 1.1, '#2a5a44');
+      tuft(g, 560, 536, 1.2, '#2a5a44');
+      tuft(g, 120, 574, 1.3, '#224e3a');
+      // The always-amber lantern on the left of the path.
+      line(g, 238, 522, 238, 478, '#2b2b33', 5);
+      glow(g, 238, 468, 42, 'rgba(255,190,90,0.4)');
+      rrect(g, 228, 456, 20, 24, 4, '#ffca6a');
+      poly(g, [[224, 458], [252, 458], [238, 446]], '#2b2b33');
+    },
     diffs: [
-      { x: 472, y: 62, r: 34, label: 'The moon filled in' },
-      { x: 248, y: 72, r: 34, label: 'A shooting star vanished' },
-      { x: 158, y: 196, r: 40, label: 'The dome slit changed colour' },
-      { x: 468, y: 214, r: 27, label: 'The cabin flag changed colour' },
-      { x: 503, y: 200, r: 29, label: 'The chimney smoke cleared' },
-      { x: 461, y: 317, r: 28, label: 'A cabin window went dark' },
-      { x: 44, y: 262, r: 28, label: 'The pine lost its star' },
-      { x: 300, y: 392, r: 37, label: 'The fox slipped away' },
+      { x: 664, y: 104, r: 46, name: 'the moon',
+        a(g) { glow(g, 664, 104, 86, 'rgba(246,234,210,0.35)');
+               circ(g, 664, 104, 30, '#f6ead2');
+               circ(g, 652, 94, 6, 'rgba(190,170,140,0.55)');
+               circ(g, 676, 116, 4.5, 'rgba(190,170,140,0.55)'); },
+        b(g) { glow(g, 664, 104, 86, 'rgba(246,234,210,0.3)');
+               g.beginPath();
+               g.arc(664, 104, 30, -Math.PI / 2, Math.PI / 2);
+               g.closePath();
+               g.fillStyle = '#f6ead2';
+               g.fill(); } },
+      { x: 368, y: 268, r: 48, name: 'the telescope',
+        a(g) { line(g, 340, 304, 394, 246, '#c9a227', 14);
+               line(g, 384, 258, 398, 242, '#8a6d1a', 18);
+               circ(g, 340, 304, 7, '#5a4632');
+               line(g, 340, 304, 328, 322, '#5a4632', 6); },
+        b(g) { line(g, 342, 304, 366, 236, '#c9a227', 14);
+               line(g, 362, 252, 368, 232, '#8a6d1a', 18);
+               circ(g, 342, 304, 7, '#5a4632');
+               line(g, 342, 304, 330, 322, '#5a4632', 6); } },
+      { x: 340, y: 190, r: 32, name: 'the pennant',
+        a(g) { poly(g, [[320, 182], [358, 190], [320, 199]], '#c63d3d'); },
+        b(g) { poly(g, [[320, 182], [358, 190], [320, 199]], '#2a9d8f'); } },
+      { x: 150, y: 94, r: 44, name: 'the shooting star',
+        a(g) { line(g, 104, 68, 176, 112, 'rgba(255,255,255,0.9)', 3.5);
+               line(g, 118, 66, 176, 108, 'rgba(190,220,255,0.55)', 2);
+               sparkle(g, 182, 116, 11, '#ffffff'); },
+        b(g) { circ(g, 150, 94, 2.4, '#ffffff'); } },
+      { x: 592, y: 446, r: 32, name: 'the cottage window',
+        a(g) { glow(g, 592, 446, 48, 'rgba(255,205,110,0.45)');
+               rrect(g, 576, 428, 32, 36, 3, '#ffd98a');
+               line(g, 592, 428, 592, 464, '#5a4632', 3);
+               line(g, 576, 446, 608, 446, '#5a4632', 3); },
+        b(g) { rrect(g, 576, 428, 32, 36, 3, '#26304a');
+               line(g, 592, 428, 592, 464, '#5a4632', 3);
+               line(g, 576, 446, 608, 446, '#5a4632', 3); } },
+      { x: 122, y: 420, r: 36, name: 'the owl',
+        a(g) { ell(g, 122, 420, 15, 19, '#8a6238');
+               ell(g, 122, 428, 9, 12, '#e6d7bd');
+               circ(g, 116, 410, 6.5, '#f6ead2');
+               circ(g, 128, 410, 6.5, '#f6ead2');
+               circ(g, 116, 410, 3, '#1c1c26');
+               circ(g, 128, 410, 3, '#1c1c26');
+               poly(g, [[118, 416], [126, 416], [122, 421]], '#e8a13a'); },
+        b(g) { ell(g, 112, 434, 12, 6, '#24523e', -0.5);
+               ell(g, 130, 432, 12, 6, '#2a5a44', 0.5); } },
+      { x: 508, y: 514, r: 42, name: 'the extra pine',
+        a(g) { pine(g, 508, 532, 0.95, '#1c4636'); },
+        b(g) { ell(g, 508, 522, 30, 17, '#24523e');
+               ell(g, 488, 530, 20, 13, '#2a5a44');
+               circ(g, 496, 518, 3.5, '#c63d3d');
+               circ(g, 518, 526, 3.5, '#c63d3d'); } },
+      { x: 452, y: 470, r: 34, name: 'the path lantern',
+        a(g) { line(g, 452, 512, 452, 478, '#2b2b33', 5);
+               glow(g, 452, 468, 44, 'rgba(255,190,90,0.42)');
+               rrect(g, 442, 456, 20, 24, 4, '#ffca6a');
+               poly(g, [[438, 458], [466, 458], [452, 446]], '#2b2b33'); },
+        b(g) { line(g, 452, 512, 452, 478, '#2b2b33', 5);
+               glow(g, 452, 468, 44, 'rgba(90,220,205,0.4)');
+               rrect(g, 442, 456, 20, 24, 4, '#7fe3d4');
+               poly(g, [[438, 458], [466, 458], [452, 446]], '#2b2b33'); } },
     ],
   },
   {
-    id: 'oasis',
-    title: 'The Caravan Oasis',
-    subtitle: 'Noon rest under the palms',
-    paint: paintOasis,
+    id: 'caravan-oasis',
+    title: 'Caravan Oasis',
+    subtitle: 'Morning at the watering hole. Nine details have wandered off.',
+    par: 180,
+    base(g) {
+      skyGrad(g, [[0, '#8fd4ee'], [0.6, '#cdeef5'], [1, '#fdf0d0']]);
+      glow(g, 104, 92, 110, 'rgba(255,217,77,0.55)');
+      circ(g, 104, 92, 34, '#ffd94d');
+      circ(g, 104, 92, 27, '#ffe27a');
+      cloud(g, 252, 66, 0.7, 'rgba(255,255,255,0.9)');
+      bird(g, 556, 96, 1, '#3a5a6e');
+      bird(g, 602, 76, 0.8, '#3a5a6e');
+      hill(g, 348, 30, '#f0cf9a', 3);
+      hill(g, 432, 24, '#eabd7f', 5);
+      hill(g, 524, 14, '#e2a964', 8);
+      // The pond.
+      ell(g, 300, 490, 182, 45, '#3fb8b2');
+      ell(g, 300, 486, 152, 35, '#63cfc6');
+      curve(g, [[196, 482], [240, 474], [286, 482]], 'rgba(255,255,255,0.65)', 3);
+      curve(g, [[330, 498], [372, 490], [414, 498]], 'rgba(255,255,255,0.55)', 3);
+      sparkle(g, 262, 478, 8, 'rgba(255,255,255,0.9)');
+      ell(g, 238, 482, 17, 6, '#2e8b57'); // a plain lily pad
+      // Palms around the water.
+      palm(g, 128, 496, 1.05);
+      palm(g, 486, 472, 1.15); // crown near (511, 352) — coconuts are a diff
+      palm(g, 578, 490, 0.85, '#359e63');
+      tuft(g, 156, 516, 1.2, '#7a9a4e');
+      tuft(g, 448, 522, 1.1, '#7a9a4e');
+      // Tent: right stripe and doorway are fixed, left stripe is a diff.
+      poly(g, [[612, 474], [682, 372], [752, 474]], '#f3e2c2');
+      line(g, 682, 378, 730, 472, 'rgba(198,91,63,0.85)', 11);
+      line(g, 682, 372, 682, 342, '#8a6238', 4);
+      poly(g, [[682, 342], [708, 349], [682, 356]], '#c65b3f');
+      poly(g, [[658, 474], [682, 418], [706, 474]], '#5a3d26');
+      rrect(g, 714, 486, 34, 30, 3, '#a9763f'); // crates
+      rrect(g, 722, 460, 28, 26, 3, '#bd8a4c');
+      line(g, 714, 501, 748, 501, 'rgba(90,61,38,0.5)', 3);
+      // Standing camel (saddle blanket is a diff).
+      line(g, 172, 430, 166, 472, '#b57e46', 10);
+      line(g, 190, 434, 196, 474, '#c98d54', 10);
+      line(g, 228, 434, 222, 474, '#b57e46', 10);
+      line(g, 244, 430, 252, 472, '#c98d54', 10);
+      curve(g, [[152, 402], [138, 428], [144, 452]], '#b57e46', 6); // tail
+      ell(g, 205, 410, 54, 31, '#c98d54');
+      ell(g, 205, 384, 27, 19, '#c98d54'); // hump
+      curve(g, [[246, 400], [272, 366], [284, 348]], '#c98d54', 21); // neck
+      ell(g, 296, 342, 20, 12, '#c98d54', 0.25);
+      ell(g, 312, 350, 10, 7, '#bd8a4c', 0.4);
+      circ(g, 292, 338, 3, '#2b1c10');
+      poly(g, [[282, 330], [288, 318], [294, 330]], '#b57e46'); // ear
+      line(g, 284, 356, 262, 402, '#8a3b3b', 4); // lead rope
+      // Kneeling camel by the tent.
+      ell(g, 552, 478, 34, 19, '#bd8a4c');
+      ell(g, 552, 462, 17, 12, '#bd8a4c');
+      curve(g, [[580, 470], [594, 448], [600, 436]], '#bd8a4c', 14);
+      ell(g, 608, 432, 13, 8, '#bd8a4c', 0.25);
+      circ(g, 606, 429, 2.2, '#2b1c10');
+      // Rug in the foreground (centre diamond is a diff).
+      poly(g, [[330, 546], [472, 546], [498, 584], [304, 584]], '#a63d40');
+      poly(g, [[344, 552], [458, 552], [478, 578], [324, 578]], '#c65b3f');
+      poly(g, [[356, 556], [446, 556], [460, 574], [342, 574]], '#8a3438');
+      // Cactus on the left (its flower is a diff).
+      rrect(g, 58, 452, 28, 86, 14, '#3e7d4e');
+      rrect(g, 30, 478, 16, 40, 8, '#3e7d4e');
+      rrect(g, 30, 478, 34, 15, 7, '#3e7d4e');
+      rrect(g, 96, 466, 16, 44, 8, '#357046');
+      rrect(g, 80, 466, 32, 15, 7, '#357046');
+      for (let y = 466; y < 530; y += 14) circ(g, 72, y, 2, 'rgba(255,255,255,0.5)');
+      rock(g, 660, 540, 0.8, '#c99a63');
+      tuft(g, 620, 566, 1.2, '#7a9a4e');
+      tuft(g, 196, 560, 1.1, '#7a9a4e');
+    },
     diffs: [
-      { x: 104, y: 174, r: 30, label: 'Two coconuts dropped' },
-      { x: 392, y: 156, r: 30, label: 'The hitchhiking bird flew off' },
-      { x: 277, y: 248, r: 38, label: 'The saddle blanket changed colour' },
-      { x: 468, y: 190, r: 30, label: 'The tent pennant changed colour' },
-      { x: 356, y: 356, r: 30, label: 'An extra clay pot appeared' },
-      { x: 264, y: 400, r: 28, label: 'The rug diamond changed colour' },
-      { x: 58, y: 388, r: 26, label: 'The lily turned white' },
-      { x: 136, y: 380, r: 34, label: 'The duck paddled away' },
-      { x: 536, y: 282, r: 30, label: 'The cactus flower closed' },
+      { x: 408, y: 88, r: 50, name: 'the cloud',
+        a(g) { cloud(g, 408, 88, 1, 'rgba(255,255,255,0.95)'); },
+        b(g) { ell(g, 408, 92, 44, 8, 'rgba(255,255,255,0.55)');
+               ell(g, 392, 84, 26, 6, 'rgba(255,255,255,0.45)'); } },
+      { x: 650, y: 106, r: 32, name: 'the third bird',
+        a(g) { bird(g, 650, 106, 1.05, '#3a5a6e'); },
+        b(g) { /* an empty sky where a bird almost is */ } },
+      { x: 508, y: 366, r: 30, name: 'the coconuts',
+        a(g) { circ(g, 498, 364, 9, '#7a5230');
+               circ(g, 515, 368, 9, '#8a6238');
+               circ(g, 507, 377, 8, '#6e4a2a'); },
+        b(g) { circ(g, 507, 368, 9, '#7a5230'); } },
+      { x: 646, y: 428, r: 40, name: 'the tent stripe',
+        a(g) { line(g, 682, 378, 634, 472, 'rgba(198,91,63,0.9)', 11); },
+        b(g) { line(g, 682, 378, 634, 472, 'rgba(63,122,198,0.9)', 11); } },
+      { x: 205, y: 396, r: 42, name: 'the saddle blanket',
+        a(g) { rrect(g, 176, 378, 58, 36, 6, '#b83a3a');
+               poly(g, [[205, 384], [218, 396], [205, 408], [192, 396]], '#e8c15a'); },
+        b(g) { rrect(g, 176, 378, 58, 36, 6, '#5b3a8a');
+               poly(g, [[205, 384], [218, 396], [205, 408], [192, 396]], '#e8c15a'); } },
+      { x: 548, y: 512, r: 36, name: 'the water jars',
+        a(g) { jar(g, 516, 524); jar(g, 548, 530); jar(g, 580, 524); },
+        b(g) { jar(g, 516, 524); jar(g, 580, 524);
+               ell(g, 548, 530, 13, 5, '#a9763f'); } },
+      { x: 368, y: 494, r: 30, name: 'the lily flower',
+        a(g) { ell(g, 368, 498, 19, 7, '#2e8b57');
+               for (let i = 0; i < 5; i++) {
+                 const a = (i / 5) * Math.PI * 2;
+                 ell(g, 368 + Math.cos(a) * 7, 488 + Math.sin(a) * 5, 6, 4, '#ff9fb8', a);
+               }
+               circ(g, 368, 488, 4, '#ffd94d'); },
+        b(g) { ell(g, 368, 498, 19, 7, '#2e8b57'); } },
+      { x: 72, y: 444, r: 28, name: 'the cactus flower',
+        a(g) { for (let i = 0; i < 6; i++) {
+                 const a = (i / 6) * Math.PI * 2;
+                 ell(g, 72 + Math.cos(a) * 9, 442 + Math.sin(a) * 8, 7, 5, '#ff7d9c', a);
+               }
+               circ(g, 72, 442, 5, '#ffd94d'); },
+        b(g) { ell(g, 72, 446, 6, 8, '#357046'); } },
+      { x: 401, y: 565, r: 32, name: 'the rug diamond',
+        a(g) { poly(g, [[401, 552], [424, 565], [401, 578], [378, 565]], '#e8c15a'); },
+        b(g) { poly(g, [[401, 552], [424, 565], [401, 578], [378, 565]], '#2a9d8f'); } },
     ],
   },
   {
-    id: 'coral-post',
-    title: 'The Coral Post Office',
-    subtitle: 'Mail day on the reef',
-    paint: paintCoralPost,
+    id: 'coral-post-office',
+    title: 'Coral Post Office',
+    subtitle: 'Underwater mail, delivered daily. Ten stamps are out of place.',
+    par: 210,
+    base(g) {
+      skyGrad(g, [[0, '#0a4a66'], [0.6, '#0f7186'], [1, '#1a9a94']]);
+      // Sunlight shafts.
+      poly(g, [[110, 0], [196, 0], [116, 430], [36, 430]], 'rgba(255,255,230,0.07)');
+      poly(g, [[330, 0], [392, 0], [356, 400], [292, 400]], 'rgba(255,255,230,0.06)');
+      poly(g, [[596, 0], [668, 0], [676, 420], [600, 420]], 'rgba(255,255,230,0.07)');
+      const r = rng(41);
+      for (let i = 0; i < 40; i++) circ(g, r() * W, r() * 480, 1.6, 'rgba(220,250,255,0.35)');
+      hill(g, 446, 22, '#0d5a66', 12); // distant reef
+      hill(g, 520, 13, '#e8d29a', 4); // sand
+      ell(g, 150, 560, 26, 7, 'rgba(190,160,100,0.5)');
+      ell(g, 640, 572, 34, 8, 'rgba(190,160,100,0.5)');
+      // The post office itself.
+      rrect(g, 308, 318, 204, 188, 14, '#e8b4a0');
+      rrect(g, 466, 318, 46, 188, 14, 'rgba(120,60,70,0.14)');
+      const speck = rng(7);
+      for (let i = 0; i < 26; i++) {
+        circ(g, 320 + speck() * 180, 332 + speck() * 160, 2.4, 'rgba(170,100,90,0.35)');
+      }
+      for (let x = 326; x <= 494; x += 28) circ(g, x, 320, 27, '#c65b6e'); // shell roof
+      for (let x = 326; x <= 494; x += 28) circ(g, x, 312, 20, '#d9738a');
+      rrect(g, 382, 408, 56, 98, 26, '#6e4a2f'); // arched door
+      circ(g, 410, 438, 11, '#bfe8ef');
+      circ(g, 428, 462, 3.5, '#e8c15a');
+      ell(g, 410, 512, 44, 9, '#c9a06a'); // step
+      circ(g, 352, 384, 17, '#8a5a3a'); // left porthole, always lit
+      circ(g, 352, 384, 13, '#ffd98a');
+      line(g, 384, 304, 384, 330, '#6e4a2f', 5); // sign posts (sign is a diff)
+      line(g, 436, 304, 436, 330, '#6e4a2f', 5);
+      rrect(g, 358, 262, 104, 46, 9, '#f6ead2'); // sign board
+      rrect(g, 358, 262, 104, 46, 9, 'rgba(0,0,0,0)');
+      // Mailbox post and box (its flag is a diff).
+      line(g, 262, 506, 262, 452, '#6e4a2f', 7);
+      rrect(g, 230, 414, 64, 40, 11, '#3f7ac6');
+      rrect(g, 242, 428, 40, 6, 3, '#2b5a96');
+      circ(g, 262, 446, 3.5, '#e8c15a');
+      // Fish school (one fish changes colour).
+      fish(g, 122, 142, 0.9, '#35b5a8');
+      fish(g, 196, 108, 0.75, '#ffd94d');
+      fish(g, 256, 162, 0.65, '#35b5a8');
+      fish(g, 566, 112, 0.7, '#ff9fb8', -1);
+      fish(g, 626, 214, 0.8, '#35b5a8', -1);
+      // Turtle courier (its cap is a diff).
+      ell(g, 604, 176, 20, 9, '#6fae7a', 0.7); // flippers
+      ell(g, 690, 178, 20, 9, '#6fae7a', -0.7);
+      ell(g, 648, 150, 47, 31, '#4e8d5a'); // shell
+      ell(g, 648, 146, 36, 22, '#5da068');
+      circ(g, 632, 140, 9, 'rgba(30,80,45,0.45)');
+      circ(g, 660, 152, 11, 'rgba(30,80,45,0.45)');
+      circ(g, 644, 162, 7, 'rgba(30,80,45,0.45)');
+      circ(g, 702, 142, 14, '#7ab884'); // head
+      circ(g, 707, 138, 2.8, '#10222e');
+      ell(g, 648, 186, 30, 9, '#e8dcc0'); // belly
+      // Seaweed, anemones, rocks.
+      seaweed(g, 752, 552, 1.15);
+      seaweed(g, 40, 556, 0.95);
+      seaweed(g, 548, 540, 0.8);
+      rock(g, 706, 516, 1.05, '#7a8a8e'); // the crab's rock
+      rock(g, 88, 486, 1.1, '#6e7f84'); // under the staghorn coral
+      rock(g, 118, 500, 0.8, '#7a8a8e'); // bubble vent
+      circ(g, 296, 532, 6, '#ff9fb8');
+      circ(g, 312, 538, 5, '#c65b6e');
+      circ(g, 530, 556, 6, '#ff9fb8');
+      sparkle(g, 486, 196, 8, 'rgba(255,255,255,0.75)');
+      sparkle(g, 150, 300, 7, 'rgba(255,255,255,0.6)');
+    },
     diffs: [
-      { x: 192, y: 100, r: 28, label: 'A porthole went dark' },
-      { x: 452, y: 166, r: 34, label: 'The clerk lost her cap' },
-      { x: 330, y: 168, r: 42, label: 'The big fish changed colour' },
-      { x: 258, y: 152, r: 30, label: 'A giant bubble rose' },
-      { x: 525, y: 276, r: 30, label: 'The mail flag dropped' },
-      { x: 76, y: 320, r: 33, label: 'The anemone changed colour' },
-      { x: 92, y: 354, r: 38, label: 'The treasure chest shut' },
-      { x: 408, y: 322, r: 34, label: 'The turtle lost his scarf' },
-      { x: 150, y: 402, r: 23, label: 'The starfish wandered off' },
-      { x: 382, y: 394, r: 32, label: 'The crab left the queue' },
+      { x: 410, y: 285, r: 42, name: 'the sign envelope',
+        a(g) { envelope(g, 410, 285, '#c63d3d'); },
+        b(g) { envelope(g, 410, 285, '#3f7ac6'); } },
+      { x: 462, y: 384, r: 32, name: 'the right porthole',
+        a(g) { glow(g, 462, 384, 44, 'rgba(255,205,110,0.4)');
+               circ(g, 462, 384, 17, '#8a5a3a');
+               circ(g, 462, 384, 13, '#ffd98a'); },
+        b(g) { circ(g, 462, 384, 17, '#8a5a3a');
+               circ(g, 462, 384, 13, '#1d3a52'); } },
+      { x: 304, y: 408, r: 32, name: 'the mailbox flag',
+        a(g) { line(g, 298, 430, 298, 392, '#8a8a92', 4);
+               rrect(g, 298, 390, 22, 15, 3, '#c63d3d'); },
+        b(g) { line(g, 298, 430, 298, 392, '#8a8a92', 4);
+               rrect(g, 298, 424, 22, 15, 3, '#c63d3d'); } },
+      { x: 168, y: 212, r: 40, name: 'the orange fish',
+        a(g) { fish(g, 168, 212, 0.95, '#ff8c42'); },
+        b(g) { fish(g, 168, 212, 0.95, '#9b5de5'); } },
+      { x: 702, y: 122, r: 30, name: "the turtle's cap",
+        a(g) { g.beginPath();
+               g.arc(702, 132, 15, Math.PI, 0);
+               g.closePath();
+               g.fillStyle = '#3f7ac6';
+               g.fill();
+               rrect(g, 700, 128, 24, 6, 3, '#2b5a96');
+               circ(g, 702, 118, 4, '#e8c15a'); },
+        b(g) { bubble(g, 712, 116, 6); } },
+      { x: 118, y: 424, r: 42, name: 'the bubble column',
+        a(g) { bubble(g, 118, 468, 7);
+               bubble(g, 108, 442, 9);
+               bubble(g, 122, 414, 11);
+               bubble(g, 110, 384, 8);
+               bubble(g, 120, 358, 6); },
+        b(g) { bubble(g, 118, 468, 7);
+               bubble(g, 110, 444, 8); } },
+      { x: 88, y: 444, r: 52, name: 'the staghorn coral',
+        a(g) { staghorn(g, '#ff8fab'); },
+        b(g) { staghorn(g, '#9b5de5'); } },
+      { x: 198, y: 548, r: 40, name: 'the clam',
+        a(g) { ell(g, 198, 556, 34, 15, '#c98bb8');
+               ell(g, 190, 532, 32, 14, '#e0a8cc', -0.5);
+               glow(g, 200, 546, 30, 'rgba(255,255,255,0.55)');
+               circ(g, 200, 546, 9, '#fdf6ec');
+               circ(g, 197, 543, 3, '#ffffff'); },
+        b(g) { ell(g, 198, 552, 34, 16, '#c98bb8');
+               curve(g, [[168, 548], [198, 540], [228, 548]], 'rgba(120,60,110,0.5)', 3); } },
+      { x: 604, y: 550, r: 32, name: 'the starfish',
+        a(g) { star5(g, 604, 550, 24, '#ff8c42', -Math.PI / 2 + 0.3);
+               circ(g, 604, 550, 3.5, '#e8c15a');
+               circ(g, 596, 542, 2.4, '#e8c15a');
+               circ(g, 613, 556, 2.4, '#e8c15a'); },
+        b(g) { ell(g, 604, 554, 15, 9, '#f2d8c9');
+               curve(g, [[594, 554], [604, 546], [614, 554]], 'rgba(170,120,100,0.6)', 2.5); } },
+      { x: 706, y: 484, r: 38, name: 'the crab',
+        a(g) { for (let i = -1; i <= 1; i++) {
+                 line(g, 692, 492 + i * 5, 668, 502 + i * 7, '#c63d3d', 4);
+                 line(g, 720, 492 + i * 5, 744, 502 + i * 7, '#c63d3d', 4);
+               }
+               ell(g, 706, 488, 21, 14, '#e05252');
+               circ(g, 678, 472, 11, '#e05252');
+               circ(g, 734, 472, 11, '#e05252');
+               line(g, 690, 482, 680, 476, '#c63d3d', 6);
+               line(g, 722, 482, 732, 476, '#c63d3d', 6);
+               line(g, 698, 476, 696, 462, '#c63d3d', 3);
+               line(g, 714, 476, 716, 462, '#c63d3d', 3);
+               circ(g, 696, 460, 4.5, '#ffffff');
+               circ(g, 716, 460, 4.5, '#ffffff');
+               circ(g, 696, 460, 2.2, '#10222e');
+               circ(g, 716, 460, 2.2, '#10222e'); },
+        b(g) { ell(g, 706, 500, 13, 8, '#f2d8c9');
+               curve(g, [[697, 500], [706, 493], [715, 500]], 'rgba(170,120,100,0.6)', 2.5); } },
     ],
   },
 ];
+
+// Small shared props used by the scenes above.
+function jar(g, x, y) {
+  ell(g, x, y, 13, 16, '#b5651d');
+  rrect(g, x - 6, y - 24, 12, 10, 3, '#a0522d');
+  ell(g, x, y - 25, 8, 3.5, '#8a4526');
+  curve(g, [[x - 12, y - 4], [x, y + 2], [x + 12, y - 4]], 'rgba(255,220,180,0.55)', 3);
+}
+
+function envelope(g, x, y, color) {
+  rrect(g, x - 30, y - 19, 60, 38, 4, color);
+  poly(g, [[x - 30, y - 19], [x + 30, y - 19], [x, y + 6]], 'rgba(255,255,255,0.35)');
+  circ(g, x, y + 2, 6, '#e8c15a');
+}
+
+function seaweed(g, x, y, s) {
+  for (let i = -1; i <= 1; i++) {
+    curve(g, [[x + i * 12 * s, y], [x + i * 18 * s, y - 44 * s], [x + i * 10 * s, y - 88 * s]],
+          i ? '#2e8b57' : '#359e63', 7 * s);
+  }
+}
+
+function staghorn(g, color) {
+  curve(g, [[88, 486], [86, 448], [80, 416]], color, 10);
+  curve(g, [[86, 456], [62, 436], [52, 410]], color, 8);
+  curve(g, [[87, 444], [112, 428], [122, 404]], color, 8);
+  curve(g, [[80, 420], [66, 402], [64, 384]], color, 6);
+  curve(g, [[112, 430], [130, 420], [138, 402]], color, 6);
+  circ(g, 80, 414, 6, color);
+  circ(g, 52, 408, 5, color);
+  circ(g, 122, 402, 5, color);
+}

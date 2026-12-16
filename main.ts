@@ -4,10 +4,12 @@
 // hand-painted pictures (an alpine observatory, a caravan oasis, a
 // coral post office), each painted procedurally on canvas together
 // with a twin that differs in 8, 9 and 10 deliberate places. Click
-// either panel where they differ; golden rings mark the finds on both
-// panels, wrong clicks cost time, and a compass hint glows near a
-// remaining difference. No library, no build step, no network
-// request — it plays offline in a desktop browser.
+// either panel where they differ; golden rings and a burst of sparks
+// mark the finds on both panels, consecutive finds build a streak
+// bonus, a near miss answers "warmer" instead of just knocking, and
+// a compass hint glows near a remaining difference. Best scores and
+// stars persist locally. No library, no build step, no network
+// request — it plays offline in a desktop browser, keyboard included.
 //
 // This program (Node 22, standard library only) hands that site in:
 // it copies game/ and screenshots/ into the output directory and
@@ -49,9 +51,12 @@ const caps: DossierCaps = {
 mkdirSync(outputDir, { recursive: true });
 for (const name of ['game', 'screenshots']) {
   const source = join(repoDir, name);
-  if (existsSync(source)) {
-    cpSync(source, join(outputDir, name), { recursive: true });
+  if (!existsSync(source)) {
+    // Fail loudly here rather than hand in a dossier with no game or
+    // no cover screenshot and learn about it from the grader.
+    throw new Error(`main.ts: required directory missing: ${source}`);
   }
+  cpSync(source, join(outputDir, name), { recursive: true });
 }
 
 const dossier = buildDossier(outputDir, caps);

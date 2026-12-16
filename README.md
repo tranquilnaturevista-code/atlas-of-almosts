@@ -32,19 +32,30 @@ so the pair is identical everywhere else.
 Open `game/index.html` in desktop Chrome (or run `node serve.ts` and open
 http://127.0.0.1:8126/). It plays fully offline from its own files.
 
-- **Click either picture** where they differ. A golden ring marks the
-  find on both panels at once, the big counter of what's still hiding
-  drops, and the music box climbs a pentatonic ladder.
-- **Wrong clicks** cost 25 points and add five seconds to the clock.
-- **Compass hints** (3 per picture, 15-second cooldown): the glow
-  settles near one of the remaining differences — near, never exactly on.
+- **Click either picture** where they differ. A golden ring and a
+  burst of sparks mark the find on both panels at once, the big
+  counter of what's still hiding drops, and the music box climbs a
+  pentatonic ladder.
+- **Streaks pay**: consecutive finds without a miss or hint earn a
+  growing bonus (+15, +30, … up to +60) and lift the chime higher.
+- **Wrong clicks** cost 25 points, add five seconds to the clock and
+  break the streak — but a **near miss** answers "warmer" so the
+  search narrows, and clicking a difference that is already ringed
+  is never punished.
+- **Compass hints** (3 per picture, 15-second cooldown, counted down
+  on the button): the glow settles near one of the remaining
+  differences — near, never exactly on.
 - Finish a picture to earn **one to three stars** (time, misses and
-  hints all count) and unlock the next. Progress is saved locally.
+  hints all count), beat your **saved best score**, and unlock the
+  next. Progress is saved locally.
 - **Keyboard**: arrow keys (or WASD) aim the crosshair, `Tab` switches
   picture, `Enter` marks, `H` hints, `R` restarts, `M` mutes, `1`–`3`
-  jump between unlocked pictures.
+  jump between unlocked pictures, `Esc` closes the win card. Status
+  messages are announced to screen readers, and animations respect
+  `prefers-reduced-motion`.
 - All sound is synthesized with WebAudio — music-box chimes, a wooden
-  knock for a miss, a quiet waltz underneath. No audio files.
+  knock for a miss, a warmer two-note cue for a near miss, a quiet
+  waltz underneath. No audio files.
 
 ## Repository layout
 

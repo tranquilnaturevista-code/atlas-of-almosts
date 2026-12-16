@@ -9,7 +9,7 @@
 
 import {
   W, H, rng, sky, circ, ell, rr, poly, line, curve, ring, star,
-  glow, pine, bird, fish, scatter,
+  glow, pine, bird, fish, scatter, shadow, tuft,
 } from './art.js';
 
 /* ------------------------------------------------------------------ */
@@ -54,6 +54,12 @@ function paintObservatory(c, twin) {
   poly(c, [[-10, 420], [-10, 356], [180, 330], [380, 352], [570, 338], [570, 420]], '#d7e9f7');
   scatter(c, 7103, 60, 0, 322, W, 414, 1, 2.4, 'rgba(255,255,255,0.9)');
 
+  // Distant pines marching along the far ridge (identical in both —
+  // depth cues, not differences).
+  for (const [x, y, s] of [[52, 306, 0.42], [118, 296, 0.36], [330, 300, 0.4], [398, 292, 0.34], [512, 302, 0.44]]) {
+    pine(c, x, y, s, '#2c5f57', '#dceefb');
+  }
+
   // Winding lantern path between the buildings.
   curve(c, [[196, 356], [258, 376], [330, 366], [392, 382]], '#bcd6ea', 13);
   for (const [x, y] of [[232, 358], [300, 372], [362, 364]]) {
@@ -64,6 +70,7 @@ function paintObservatory(c, twin) {
   }
 
   // The observatory: stone drum, copper dome, telescope slit.
+  shadow(c, 158, 346, 84, 13, 0.16);
   rr(c, 92, 238, 132, 104, 8, '#8d99ae');
   rr(c, 92, 238, 132, 16, 8, '#a7b4c8');
   for (let i = 0; i < 4; i++) line(c, 98, 268 + i * 20, 218, 268 + i * 20, 'rgba(70,84,104,0.35)', 2);
@@ -92,10 +99,15 @@ function paintObservatory(c, twin) {
   star(c, 158, 150, 9, '#ffca6a', 4);
 
   // Keeper's cabin on the right.
+  shadow(c, 453, 352, 76, 12, 0.16);
   rr(c, 392, 282, 122, 66, 6, '#7a4a2e');
   for (let i = 0; i < 3; i++) line(c, 396, 298 + i * 16, 510, 298 + i * 16, 'rgba(60,34,18,0.5)', 2.5);
   poly(c, [[382, 286], [453, 238], [524, 286]], '#5b3a26');
   poly(c, [[382, 286], [453, 238], [524, 286], [506, 286], [453, 252], [400, 286]], '#f2f8fd');
+  // Icicles along the cabin eaves (same in both panels).
+  for (const [x, len] of [[396, 13], [414, 18], [434, 11], [472, 16], [492, 12], [510, 17]]) {
+    poly(c, [[x - 3, 284], [x + 3, 284], [x, 284 + len]], 'rgba(205,232,248,0.9)');
+  }
   rr(c, 478, 240, 18, 34, 3, '#8d99ae');
   // DIFFERENCE: chimney smoke curls in the original, none in the twin.
   if (!twin) {
@@ -194,6 +206,7 @@ function paintOasis(c, twin) {
   circ(c, 498, 196, 8, '#6b4423'); circ(c, 512, 198, 8, '#7a4a2e');
 
   // The striped tent.
+  shadow(c, 452, 326, 72, 11, 0.15);
   poly(c, [[392, 322], [452, 212], [512, 322]], '#f6ead2');
   poly(c, [[420, 322], [452, 212], [466, 322]], '#d95d4e');
   poly(c, [[392, 322], [452, 212], [420, 322]], 'rgba(217,93,78,0.35)');
@@ -298,12 +311,16 @@ function paintOasis(c, twin) {
     }
     circ(c, 536, 282, 4.5, '#ffd166');
   }
-  // Grass tufts + stones (identical in both).
+  // Grass tufts + stones (identical in both — seeded, and the tuft
+  // brush fans the same blades on each panel).
   const rand = rng(7202);
   for (let i = 0; i < 16; i++) {
     const x = 20 + rand() * 520, y = 330 + rand() * 76;
-    curve(c, [[x, y], [x - 4, y - 12], [x - 7, y - 16]], '#7fa653', 3);
-    curve(c, [[x, y], [x + 2, y - 14], [x + 6, y - 18]], '#8fb45e', 3);
+    tuft(c, x, y, 0.8 + rand() * 0.5, i % 2 ? '#7fa653' : '#8fb45e');
+  }
+  // A greener fringe where the pond meets the sand.
+  for (const [x, y] of [[18, 362], [206, 366], [216, 392], [8, 398]]) {
+    tuft(c, x, y, 1.05, '#2e8b62');
   }
   ell(c, 470, 386, 16, 8, '#c9a37e'); ell(c, 492, 394, 11, 6, '#b98f66');
 }
@@ -499,9 +516,18 @@ function paintCoralPost(c, twin) {
       circ(c, 150 + Math.cos(a) * 8, 404 + Math.sin(a) * 8, 2, '#ffc49b');
     }
   }
-  // Pebbles (identical in both).
+  // Pebbles and little spiral shells on the sand (identical in both).
   ell(c, 330, 404, 13, 6, '#cbb27e');
   ell(c, 352, 410, 9, 5, '#bfa87e');
+  for (const [x, y, s] of [[238, 398, 1], [262, 408, 0.75], [492, 402, 0.9]]) {
+    circ(c, x, y, 8 * s, '#f6c9a0');
+    ring(c, x, y, 5 * s, '#d99a6c', 2.2 * s);
+    ring(c, x, y, 2.4 * s, '#c97e52', 1.8 * s);
+  }
+  // Seagrass swaying by the shell house and the chest.
+  for (const [x, y] of [[288, 406], [540, 392], [36, 392]]) {
+    tuft(c, x, y, 1.15, '#2e8b62');
+  }
 
   // DIFFERENCE: a crab queues at the post box in the original only.
   if (!twin) {

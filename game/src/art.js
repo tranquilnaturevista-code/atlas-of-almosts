@@ -120,6 +120,32 @@ export function fish(c, x, y, s, body, fin) {
   curve(c, [[x + 4 * s, y - 9 * s], [x + 1 * s, y], [x + 4 * s, y + 9 * s]], fin, 2.4 * s);
 }
 
+// A soft contact shadow under a building, animal or prop, so painted
+// objects sit on the ground instead of floating over it.
+export function shadow(c, x, y, rx, ry, alpha = 0.18) {
+  ell(c, x, y, rx, ry, `rgba(20,26,40,${alpha})`);
+  ell(c, x, y, rx * 0.68, ry * 0.66, `rgba(20,26,40,${alpha * 0.8})`);
+}
+
+// The whisper of vignette that seats a finished picture in its frame.
+// Applied to both panels identically, after the scene painter runs.
+export function vignette(c) {
+  const g = c.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.95);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(10,14,24,0.20)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+}
+
+// A tuft of grass / reeds: a few blades fanning from one root point.
+// Seeded by the caller when a whole bank of tufts is wanted, so both
+// panels grow exactly the same grass.
+export function tuft(c, x, y, s, col) {
+  for (const lean of [-9, -4, 0, 5, 10]) {
+    curve(c, [[x, y], [x + lean * 0.5 * s, y - 11 * s], [x + lean * s, y - 19 * s]], col, 2.6 * s);
+  }
+}
+
 // Deterministic scatter of small dots inside a box.
 export function scatter(c, seed, n, x0, y0, x1, y1, rMin, rMax, col) {
   const rand = rng(seed);

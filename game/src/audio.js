@@ -1,6 +1,9 @@
 // Synthesized sound for Atlas of Almosts — no audio files.
 // A soft music-box arpeggio under the game; finds climb a pentatonic
-// ladder, misses knock like wood, hints shimmer.
+// ladder (higher still while a streak lasts), misses knock like wood,
+// near misses answer with a warmer two-note "getting closer", and
+// hints shimmer. Everything runs through a gentle compressor so a
+// find, a hint and the waltz landing together never clip.
 
 let ctx = null;
 let master = null;
@@ -17,7 +20,13 @@ function ensure() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
     master.gain.value = 0.5;
-    master.connect(ctx.destination);
+    const glue = ctx.createDynamicsCompressor();
+    glue.threshold.value = -20;
+    glue.ratio.value = 6;
+    glue.attack.value = 0.004;
+    glue.release.value = 0.18;
+    master.connect(glue);
+    glue.connect(ctx.destination);
     return true;
   } catch {
     return false;
@@ -52,12 +61,24 @@ export function startAudio() {
   tick();
 }
 
-export function foundSound(foundCount) {
+export function foundSound(foundCount, streak = 1) {
   if (!ensure() || muted) return;
-  const base = SCALE[Math.min(foundCount, SCALE.length - 1)];
+  // The ladder climbs with finds; a live streak lifts it a rung or
+  // two further, so a run of finds audibly sparkles more.
+  const rung = Math.min(foundCount + Math.max(0, streak - 1), SCALE.length - 1);
+  const base = SCALE[rung];
   tone(base, ctx.currentTime, 0.9, 'sine', 0.16);
   tone(base * 2, ctx.currentTime + 0.02, 0.6, 'sine', 0.05);
   tone(base * 1.5, ctx.currentTime + 0.09, 0.8, 'triangle', 0.08);
+  if (streak >= 3) tone(base * 2.5, ctx.currentTime + 0.16, 0.7, 'sine', 0.045);
+}
+
+// Near miss: not a knock — two warm notes leaning upward, the game's
+// way of saying "warmer, look again around here".
+export function warmerSound() {
+  if (!ensure() || muted) return;
+  tone(SCALE[2], ctx.currentTime, 0.5, 'triangle', 0.09);
+  tone(SCALE[4], ctx.currentTime + 0.13, 0.65, 'triangle', 0.09);
 }
 
 export function missSound() {
